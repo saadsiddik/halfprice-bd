@@ -19,10 +19,11 @@ export const FOLDERS = {
   "id-docs": { private: true, width: 2000, height: 2000, fit: "inside" as const },
   listings: { private: false, width: 1600, height: 1600, fit: "inside" as const },
   proofs: { private: true, width: 2000, height: 2000, fit: "inside" as const },
+  chat: { private: true, width: 1600, height: 1600, fit: "inside" as const },
 };
 export type Folder = keyof typeof FOLDERS;
 
-const KEY_RE = /^(avatars|id-docs|listings|proofs)\/[a-f0-9]{24}\.webp$/;
+const KEY_RE = /^(avatars|id-docs|listings|proofs|chat)\/[a-f0-9]{24}\.webp$/;
 export const isValidKey = (key: string) => KEY_RE.test(key);
 export const isPrivateKey = (key: string) => FOLDERS[key.split("/")[0] as Folder]?.private ?? true;
 export const publicUrl = (key: string) => `/api/files/${key}`;

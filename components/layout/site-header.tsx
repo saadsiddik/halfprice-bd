@@ -7,6 +7,7 @@ import { SearchBar } from "./search-bar";
 import { LocaleSwitcher } from "./locale-switcher";
 import { UserMenu } from "./user-menu";
 import { NotificationBell } from "./notification-bell";
+import { CartButton } from "./cart-button";
 import { buttonVariants } from "@/components/ui/button";
 
 export async function SiteHeader() {
@@ -22,6 +23,7 @@ export async function SiteHeader() {
           <Link href="/dashboard/listings/new" className={buttonVariants({ size: "sm", className: "hidden lg:inline-flex" })}>
             <Plus strokeWidth={2.75} /> {t("postDeal")}
           </Link>
+          <Suspense><CartButton locale={locale} /></Suspense>
           <Suspense><NotificationBell locale={locale} /></Suspense>
           <UserMenu />
         </div>

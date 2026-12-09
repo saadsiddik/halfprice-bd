@@ -8,6 +8,8 @@ import { siteConfig } from "@/config/site";
 import { SiteHeader } from "@/components/layout/site-header";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { getCurrentUser } from "@/lib/session";
+import { unreadMessages } from "@/lib/chat";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource/hind-siliguri/400.css";
@@ -40,6 +42,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  const user = await getCurrentUser();
+  const unread = user ? await unreadMessages(user.id) : 0;
 
   return (
     <html lang={locale}>
@@ -50,7 +54,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
             <main className="flex-1 pb-28 md:pb-0">{children}</main>
             <SiteFooter />
           </div>
-          <BottomNav />
+          <BottomNav unread={unread} />
         </NextIntlClientProvider>
       </body>
     </html>

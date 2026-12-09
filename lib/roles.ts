@@ -7,6 +7,9 @@ export const AREA_ROLES: { prefix: string; roles: AppRole[] }[] = [
   { prefix: "/moderator", roles: ["MODERATOR", "ADMIN"] },
   { prefix: "/dashboard", roles: ["USER", "MODERATOR", "ADMIN"] },
   { prefix: "/checkout", roles: ["USER", "MODERATOR", "ADMIN"] },
+  { prefix: "/cart", roles: ["USER", "MODERATOR", "ADMIN"] },
+  { prefix: "/order", roles: ["USER", "MODERATOR", "ADMIN"] },
+  { prefix: "/pay", roles: ["USER", "MODERATOR", "ADMIN"] },
 ];
 
 /** Pages only for signed-out visitors. */

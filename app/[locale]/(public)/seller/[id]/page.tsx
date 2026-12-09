@@ -12,6 +12,7 @@ import { formatNumber } from "@/lib/utils";
 import { sweepListings } from "@/lib/listings";
 import { DealCard } from "@/components/deals/deal-card";
 import { cardsFor } from "@/lib/data/deals";
+import { ReviewList, Stars } from "@/components/orders/review-list";
 
 const RING_COLOR = { new: "#FF5A3C", trusted: "#2F6BFF", verified: "#E3A008" } as const;
 
@@ -52,6 +53,11 @@ export default async function SellerPage({ params }: { params: Promise<{ locale:
   const deals = listingsHidden
     ? []
     : await cardsFor((await prisma.listing.findMany({ where: { sellerId: seller.id, status: "LIVE", approvedTierId: { not: null } }, orderBy: { approvedAt: "desc" }, take: 24, select: { id: true } })).map((l) => l.id));
+
+  const reviews = await prisma.review.findMany({
+    where: { sellerId: seller.id }, orderBy: { createdAt: "desc" }, take: 10,
+    include: { buyer: { select: { name: true } }, order: { select: { items: { select: { titleSnapshot: true }, take: 1 } } } },
+  });
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
@@ -115,6 +121,16 @@ export default async function SellerPage({ params }: { params: Promise<{ locale:
             <p className="font-semibold">{listingsHidden ? t("listingsHidden") : t("noDeals")}</p>
           </div>
         )}
+      </section>
+
+      <section className="mt-10" data-testid="seller-reviews">
+        <h2 className="flex flex-wrap items-center gap-3 font-display text-xl font-bold">
+          {t("reviewsTitle")}
+          {seller.ratingCount > 0 && <span className="flex items-center gap-2 text-base font-semibold"><Stars value={seller.ratingAvg} /> {formatNumber(Number(seller.ratingAvg.toFixed(1)), locale)}</span>}
+        </h2>
+        <div className="mt-4">
+          <ReviewList locale={locale} empty={t("noReviews")} rows={reviews.map((r) => ({ ...r, who: r.buyer.name ? r.buyer.name.split(" ")[0] : null, title: r.order.items[0]?.titleSnapshot ?? "" }))} />
+        </div>
       </section>
     </div>
   );

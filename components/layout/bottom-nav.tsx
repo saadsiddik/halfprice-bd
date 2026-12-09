@@ -6,7 +6,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 /** Mobile bottom nav: Home · Categories · Post Deal (raised) · Chat · Account */
-export function BottomNav() {
+export function BottomNav({ unread = 0 }: { unread?: number }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
   const items = [
@@ -37,10 +37,13 @@ export function BottomNav() {
               className={cn("flex flex-col items-center gap-1 rounded-2xl py-1.5 text-[11px] font-semibold text-muted transition", isActive(item.href) && "text-foreground")}
             >
               <span
-                className={cn("grid h-7 w-12 place-items-center rounded-full transition", isActive(item.href) && "bg-[color-mix(in_oklab,var(--c),white_85%)]")}
+                className={cn("relative grid h-7 w-12 place-items-center rounded-full transition", isActive(item.href) && "bg-[color-mix(in_oklab,var(--c),white_85%)]")}
                 style={{ ["--c" as string]: item.color }}
               >
                 <item.icon className="size-5" style={isActive(item.href) ? { color: item.color } : undefined} strokeWidth={isActive(item.href) ? 2.5 : 2} />
+                {item.href === "/dashboard/messages" && unread > 0 && (
+                  <span className="absolute -top-1 right-1.5 grid min-w-[17px] place-items-center rounded-full bg-brand px-1 text-[10px] font-bold leading-[17px] text-white ring-2 ring-surface" data-testid="chat-unread">{unread > 9 ? "9+" : unread}</span>
+                )}
               </span>
               {item.label}
             </Link>

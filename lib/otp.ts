@@ -21,27 +21,28 @@ function safeEqual(a: string, b: string) {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
-export type OtpPurpose = "phone_verify" | "email_verify";
+export type OtpPurpose = "phone_verify" | "email_verify" | "cod_verify";
+type PhonePurpose = Exclude<OtpPurpose, "email_verify">;
 
 export async function sendsInLastHour(target: string, purpose: OtpPurpose) {
   return prisma.otpCode.count({ where: { target, purpose, createdAt: { gt: new Date(Date.now() - 3600_000) } } });
 }
 
 /** Create a 6-digit code (phone). Returns null if rate-limited. */
-export async function createPhoneOtp(phone: string) {
-  if ((await sendsInLastHour(phone, "phone_verify")) >= OTP_MAX_SENDS_PER_HOUR) return null;
+export async function createPhoneOtp(phone: string, purpose: PhonePurpose = "phone_verify") {
+  if ((await sendsInLastHour(phone, purpose)) >= OTP_MAX_SENDS_PER_HOUR) return null;
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   await prisma.otpCode.create({
-    data: { target: phone, purpose: "phone_verify", codeHash: hash(code, phone), expiresAt: new Date(Date.now() + OTP_TTL_MS) },
+    data: { target: phone, purpose, codeHash: hash(code, phone), expiresAt: new Date(Date.now() + OTP_TTL_MS) },
   });
   return code;
 }
 
 export type VerifyResult = "ok" | "invalid" | "expired" | "too_many_attempts";
 
-export async function verifyPhoneOtp(phone: string, code: string): Promise<VerifyResult> {
+export async function verifyPhoneOtp(phone: string, code: string, purpose: PhonePurpose = "phone_verify"): Promise<VerifyResult> {
   const otp = await prisma.otpCode.findFirst({
-    where: { target: phone, purpose: "phone_verify" },
+    where: { target: phone, purpose },
     orderBy: { createdAt: "desc" },
   });
   if (!otp) return "invalid";
@@ -52,7 +53,7 @@ export async function verifyPhoneOtp(phone: string, code: string): Promise<Verif
     return otp.attempts + 1 >= OTP_MAX_ATTEMPTS ? "too_many_attempts" : "invalid";
   }
   // Single use: burn every code for this phone.
-  await prisma.otpCode.deleteMany({ where: { target: phone, purpose: "phone_verify" } });
+  await prisma.otpCode.deleteMany({ where: { target: phone, purpose } });
   return "ok";
 }
 

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { BadgeCheck, Bike, MapPin, ShieldCheck, Store, Truck, Wallet } from "lucide-react";
+import { BadgeCheck, Bike, MapPin, ShieldCheck, Star, Store, Truck, Wallet } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { sweepListings, attributesFor } from "@/lib/listings";
 import { Link } from "@/i18n/navigation";
@@ -33,7 +33,7 @@ async function getListing(slug: string) {
       approvedTier: true,
       attributes: true,
       category: { include: { parent: true } },
-      seller: { select: { id: true, name: true, avatarUrl: true, profileScore: true } },
+      seller: { select: { id: true, name: true, avatarUrl: true, profileScore: true, ratingAvg: true, ratingCount: true } },
     },
   });
 }
@@ -109,7 +109,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
           <div className="rounded-3xl border border-border bg-surface p-5" style={{ ["--t" as string]: tier.color }}>
             <PriceDrop offer={l.offerPrice} original={original} locale={locale} size="lg" />
             <p className="mt-2 text-sm font-semibold text-leaf">{t("youSave", { amount: formatPrice(original - l.offerPrice, locale) })}</p>
-            <div className="mt-4"><BuyNow loggedIn={!!user} loginHref={`${bn ? "/bn" : ""}/login?callbackUrl=${encodeURIComponent(here)}`} soldOut={l.stock < 1} /></div>
+            <div className="mt-4"><BuyNow listingId={l.id} loggedIn={!!user} own={user?.id === l.sellerId} stock={l.stock} cover={l.images[0]?.url ?? null} loginHref={`${bn ? "/bn" : ""}/login?callbackUrl=${encodeURIComponent(here)}`} /></div>
           </div>
 
           <div className="card space-y-3 p-5 text-sm">
@@ -128,7 +128,10 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             <Avatar src={l.seller.avatarUrl} name={l.seller.name} size={48} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{l.seller.name}</span>
-              <SellerBadge score={l.seller.profileScore} size="sm" />
+              <span className="flex flex-wrap items-center gap-2">
+                <SellerBadge score={l.seller.profileScore} size="sm" />
+                {l.seller.ratingCount > 0 && <span className="flex items-center gap-1 text-xs font-semibold" data-testid="seller-rating"><Star className="size-3.5 fill-sun text-sun" /> {formatNumber(Number(l.seller.ratingAvg.toFixed(1)), locale)} ({formatNumber(l.seller.ratingCount, locale)})</span>}
+              </span>
             </span>
             <IconTile color="#12A150" className="size-10 rounded-xl"><ShieldCheck className="size-5" /></IconTile>
           </Link>

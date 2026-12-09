@@ -2,7 +2,7 @@
 
 A marketplace for Bangladesh where every deal is 50% off or more and a moderator verifies it before it goes live. The full spec is in [`SPEC.md`](./SPEC.md). The brand name is a placeholder kept in [`config/site.ts`](./config/site.ts).
 
-**Status: Phase 4 (Search, browse & home) done.** Phases 5–6 come next, one at a time.
+**Status: Phase 5 (Ordering, payments, reviews & chat) done.** Phase 6 comes next.
 
 ## Stack
 
@@ -97,6 +97,10 @@ prisma/seed.ts            seed
 - **The 3D score ring** loads only on devices with WebGL and 4 GB+ RAM that don't prefer reduced motion. Everyone else gets a flat SVG ring. A WebGL error also falls back to the SVG ring.
 
 - **Cache Components is off.** Session-based role checks and next-intl both run per request.
+- **Orders**: a cart is split into one order per seller under one `Checkout`. Stock is reserved with a guarded update when the order is placed, and given back on cancel or return. Status changes go through one table of allowed transitions (`lib/orders.ts`), guarded so a double click can't apply twice, and every change is an `OrderEvent` on the timeline.
+- **Payments**: COD (first order on a phone needs an SMS code; 3 buyer cancellations in 30 days pause COD for that phone), online via SSLCommerz (covers bKash, Nagad, Rocket, cards), or manual "Send money + TrxID" checked by the seller or an admin. An online payment counts only after the gateway's validation API confirms the `val_id`, amount and currency; a `val_id` can be used once. `PAYMENT_PROVIDER=mock` gives a test gateway for local testing.
+- **Lazy jobs**: no cron on cPanel, so order pages run a sweep at most once a minute: auto-complete 3 days after delivery, and cancel online checkouts unpaid after 30 minutes or manual ones without a TrxID after 24 hours.
+- **Chat** polls every 4 s. Phone numbers (Latin or Bangla digits, with +880, spaces or dashes) are masked until the two people have an order together. Chat photos are private to the two people.
 - **Search** uses PostgreSQL full-text search (`simple` config, prefix matching, GIN index) plus a title `ILIKE` fallback, so partial words and Bangla titles match. Paging uses keyset cursors, so infinite scroll never repeats or skips a deal when new deals are approved.
 - **Recommended sort** puts Verified Sellers (score 80+) first, then search relevance, then the newest approval.
 - **Deal cards** tilt toward the mouse (max 10°), the photo lifts and the tier sticker peels. The photo morphs into the listing page (React View Transitions). Touch screens and reduced motion get flat cards.

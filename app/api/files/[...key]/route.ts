@@ -20,6 +20,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ key: st
       const own = await prisma.listing.findFirst({ where: { sellerId: user.id, proofKey: key }, select: { id: true } });
       if (!own) return new Response("Forbidden", { status: 403 });
     }
+    if (key.startsWith("chat/") && user.role !== "ADMIN") {
+      // Chat photos: only the two people in that conversation (admins for disputes).
+      const msg = await prisma.message.findFirst({
+        where: { imageUrl: key, conversation: { OR: [{ buyerId: user.id }, { sellerId: user.id }] } },
+        select: { id: true },
+      });
+      if (!msg) return new Response("Forbidden", { status: 403 });
+    }
   }
 
   const data = await readStored(key);

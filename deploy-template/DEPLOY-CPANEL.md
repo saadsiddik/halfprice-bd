@@ -63,6 +63,13 @@ Under **Environment variables**, add:
 | `SMS_PROVIDER` | `console` (test mode: the code is shown on screen) until you have an SMS account, then `bulksmsbd` |
 | `BULKSMSBD_API_KEY` / `BULKSMSBD_SENDER_ID` | from your BulkSMSBD account (only with `SMS_PROVIDER=bulksmsbd`) |
 
+| `PAYMENT_PROVIDER` | `sslcommerz` for real online payments (bKash, Nagad, Rocket, cards), or leave empty to hide online payment. `mock` = fake test gateway, never on a live shop |
+| `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | from your SSLCommerz merchant panel (only with `PAYMENT_PROVIDER=sslcommerz`) |
+| `SSLCOMMERZ_SANDBOX` | `true` while testing with SSLCommerz sandbox credentials, `false` for live payments |
+| `MANUAL_PAYMENT_NUMBERS` | optional, e.g. `bKash 01XXXXXXXXX · Nagad 01XXXXXXXXX`. Shows the "Send money + TrxID" option. Empty = hidden |
+
+> Payments: in the SSLCommerz merchant panel set the **IPN URL** to `https://your-domain/api/payments/ipn`. Every payment is double-checked with SSLCommerz's validation API before an order is marked paid, so a fake callback can't mark anything paid.
+
 > Test mode warning: with `SMS_PROVIDER=console` anyone can verify any phone number, because the code is shown on screen. Switch to a real SMS gateway before launch.
 
 Click **Create**, then **Restart**. **Don't click "Run NPM Install".**
@@ -102,6 +109,15 @@ Deals that pass their end date are hidden automatically. No cron job needed.
 3. Setup Node.js App → **Restart**.
 
 No new environment variables in Phase 4. The search index makes the search box fast; without it search still works, just slower.
+
+### Upgrading from Phase 4 to Phase 5
+1. phpPgAdmin → your database → **SQL**: paste and run `database/upgrade-phase5.sql` (only once; safe if run twice).
+   On an older phase? Run the earlier upgrade files first, in order (phase2 → phase3 → phase4 → phase5).
+2. Setup Node.js App → add the payment variables from Step 4 (`PAYMENT_PROVIDER`, `SSLCOMMERZ_*`, `MANUAL_PAYMENT_NUMBERS`). Cash on delivery works without any of them.
+3. Upload the new zip over the old files → **Extract** → overwrite all.
+4. Setup Node.js App → **Restart**.
+
+Auto-complete (3 days after delivery) and cancelling unpaid orders run automatically when people open order pages. No cron job needed.
 
 ## Troubleshooting
 - **"node_modules folder must not exist" / cPanel won't create the app:** some CloudLinux servers manage `node_modules` themselves. Tell Claude. A variant of the package for that setup is easy to make.

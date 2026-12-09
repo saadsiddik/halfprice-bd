@@ -92,6 +92,8 @@ model User {
   reviewsReceived   Review[]           @relation("ReviewSeller")
   reportsFiled      Report[]           @relation("ReportReporter")
   reportsAgainst    Report[]           @relation("ReportTargetUser")
+  cartItems         CartItem[]
+  checkouts         Checkout[]
   wishlist          Wishlist[]
   savedSearches     SavedSearch[]
   conversationsAsBuyer  Conversation[] @relation("ConversationBuyer")
@@ -212,6 +214,7 @@ model Listing {
   moderationActions     ModerationAction[]
   orderItems            OrderItem[]
   reports               Report[]
+  cartItems             CartItem[]
   wishlistedBy          Wishlist[]
   conversations         Conversation[]
   createdAt             DateTime      @default(now())
@@ -285,6 +288,13 @@ model Order {
   deliveryCharge Int
   total         Int
   commission    Int           @default(0)
+  checkoutId    String?
+  checkout      Checkout?     @relation(fields: [checkoutId], references: [id])
+  trackingNumber String?
+  cancelReason  String?
+  paidAt        DateTime?
+  deliveredAt   DateTime?     // starts the 3-day window before auto-complete
+  completedAt   DateTime?
   items         OrderItem[]
   events        OrderEvent[]
   payments      Payment[]
@@ -296,6 +306,8 @@ model Order {
   @@index([sellerId])
   @@index([status])
   @@index([createdAt])
+  @@index([checkoutId])
+  @@index([status, deliveredAt])
 }
 
 model OrderItem {
@@ -317,8 +329,8 @@ model OrderEvent {
   orderId   String
   order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
   status    OrderStatus
-  byUserId  String
-  byUser    User        @relation(fields: [byUserId], references: [id])
+  byUserId  String? // null = automatic (auto-complete, unpaid timeout)
+  byUser    User?       @relation(fields: [byUserId], references: [id])
   note      String?
   createdAt DateTime    @default(now())
 
@@ -436,11 +448,13 @@ model Conversation {
   sellerId  String
   seller    User      @relation("ConversationSeller", fields: [sellerId], references: [id])
   messages  Message[]
+  lastMessageAt DateTime  @default(now())
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
   @@unique([listingId, buyerId])
-  @@index([sellerId])
+  @@index([sellerId, lastMessageAt])
+  @@index([buyerId, lastMessageAt])
 }
 
 model Message {
@@ -514,4 +528,39 @@ model AuditLog {
   @@index([actorId])
   @@index([entity, entityId])
   @@index([createdAt])
+}
+
+/// Logged-in buyer's cart. One row per listing; qty re-checked against stock at checkout.
+model CartItem {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  qty       Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, listingId])
+}
+
+/// One checkout = one payment by the buyer, covering one order per seller.
+/// `code` is the transaction id sent to the payment gateway.
+model Checkout {
+  id        String        @id @default(cuid())
+  code      String        @unique
+  buyerId   String
+  buyer     User          @relation(fields: [buyerId], references: [id])
+  method    PaymentMethod
+  amount    Int
+  provider  String? // sslcommerz | mock | manual | cod
+  status    String        @default("pending") // pending | paid | failed | cancelled | submitted | rejected | cod
+  valId     String?       @unique // gateway validation id (idempotency)
+  trxId     String?       @unique // manual bKash/Nagad TrxID typed by the buyer
+  raw       Json?
+  orders    Order[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([buyerId])
+  @@index([status])
 }

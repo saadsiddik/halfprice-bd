@@ -49,7 +49,7 @@ export default auth((req) => {
       return NextResponse.rewrite(new URL(`/${locale}/forbidden`, req.nextUrl), { status: 403 });
     }
     // Suspended accounts cannot order (checkout). Posting is blocked in server actions.
-    if (status === "SUSPENDED" && path.startsWith("/checkout")) {
+    if (status === "SUSPENDED" && (path.startsWith("/checkout") || path.startsWith("/cart"))) {
       return NextResponse.redirect(to("/dashboard?suspended=1"));
     }
   }

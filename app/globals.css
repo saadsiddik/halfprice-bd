@@ -1,26 +1,146 @@
 @import "tailwindcss";
 
+/* ---------- HalfPrice BD design tokens — "Gravity Drop" ---------- */
+@custom-variant dark (&:where(:root:not(.light), :root:not(.light) *));
+@custom-variant light (&:where(.light, .light *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Surfaces — dark (default) */
+  --background: #0b0b14;
+  --foreground: #f4f3ff;
+  --muted: #9a98b8;
+  --surface: rgb(255 255 255 / 0.06);
+  --surface-strong: rgb(255 255 255 / 0.1);
+  --border: rgb(255 255 255 / 0.12);
+  --ring: #c6ff3d;
+  --primary: #c6ff3d;
+  --primary-foreground: #0b0b14;
+  --danger: #ff4d6d;
+
+  /* Tier colours (fallbacks — DB DiscountTier.color is the source of truth) */
+  --tier-50: #c6ff3d;
+  --tier-60: #2ef2ff;
+  --tier-70: #ff2e93;
+  --tier-80: #ff7a1a;
+}
+
+:root.light {
+  --background: #f7f5f0;
+  --foreground: #12121c;
+  --muted: #5d5b72;
+  --surface: rgb(255 255 255 / 0.7);
+  --surface-strong: rgb(255 255 255 / 0.9);
+  --border: rgb(18 18 28 / 0.1);
+  --ring: #12121c;
+  --primary: #12121c;
+  --primary-foreground: #f7f5f0;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-muted: var(--muted);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-danger: var(--danger);
+  --color-tier-50: var(--tier-50);
+  --color-tier-60: var(--tier-60);
+  --color-tier-70: var(--tier-70);
+  --color-tier-80: var(--tier-80);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --font-display: "Unbounded Variable", "Hind Siliguri", system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Hind Siliguri", system-ui, sans-serif;
+  --font-bangla: "Hind Siliguri", "Inter Variable", system-ui, sans-serif;
+
+  --radius-card: 20px;
+  --blur-glass: 16px;
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-drop-in: drop-in 0.7s var(--ease-spring) both;
+
+  @keyframes drop-in {
+    0% { opacity: 0; transform: translateY(-24px); }
+    100% { opacity: 1; transform: translateY(0); }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  * { border-color: var(--border); }
+  html { color-scheme: dark; }
+  html.light { color-scheme: light; }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  html[lang="bn"] body { font-family: var(--font-bangla); }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+}
+
+@layer components {
+  /* Frosted glass card: blur 16px, 1px light border, 20px radius */
+  .glass {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    backdrop-filter: blur(var(--blur-glass)) saturate(140%);
+    -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(140%);
+  }
+  /* Thick 3D-extruded discount sticker. Set --tier on the element. */
+  .tier-sticker {
+    --tier: var(--tier-50);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: #0b0b14;
+    background: var(--tier);
+    border-radius: 12px;
+    padding: 0.35rem 0.7rem;
+    box-shadow:
+      0 1px 0 color-mix(in oklab, var(--tier), black 15%),
+      0 2px 0 color-mix(in oklab, var(--tier), black 25%),
+      0 3px 0 color-mix(in oklab, var(--tier), black 35%),
+      0 4px 0 color-mix(in oklab, var(--tier), black 45%),
+      0 10px 24px -6px color-mix(in oklab, var(--tier), transparent 40%);
+    transform: rotate(-3deg);
+  }
+  /* Slow animated noise-gradient background (CSS stand-in until the shader lands in Phase 4) */
+  .bg-gravity {
+    background:
+      radial-gradient(60% 50% at 15% 10%, color-mix(in oklab, var(--tier-70), transparent 82%), transparent 70%),
+      radial-gradient(50% 45% at 85% 20%, color-mix(in oklab, var(--tier-60), transparent 85%), transparent 70%),
+      radial-gradient(55% 50% at 50% 100%, color-mix(in oklab, var(--tier-50), transparent 88%), transparent 70%),
+      var(--background);
+    background-size: 160% 160%;
+    animation: gravity-pan 28s ease-in-out infinite alternate;
+  }
+  @keyframes gravity-pan {
+    0% { background-position: 0% 0%, 100% 0%, 50% 100%, 0 0; }
+    100% { background-position: 30% 20%, 70% 30%, 40% 80%, 0 0; }
+  }
+  .noise::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.05;
+    z-index: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

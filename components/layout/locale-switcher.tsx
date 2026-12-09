@@ -1,0 +1,33 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { useTransition } from "react";
+import { Languages } from "lucide-react";
+import { usePathname, useRouter } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
+
+export function LocaleSwitcher({ className }: { className?: string }) {
+  const t = useTranslations("nav");
+  const locale = useLocale();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [pending, start] = useTransition();
+  const next = locale === "bn" ? "en" : "bn";
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const qs = searchParams.toString();
+        start(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { locale: next }));
+      }}
+      className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-surface", pending && "opacity-60", className)}
+      lang={next}
+    >
+      <Languages className="size-4" />
+      {t("language")}
+    </button>
+  );
+}

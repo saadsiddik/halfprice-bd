@@ -2,7 +2,7 @@
 
 A marketplace for Bangladesh where every deal is 50% off or more and a moderator verifies it before it goes live. The full spec is in [`SPEC.md`](./SPEC.md). The brand name is a placeholder kept in [`config/site.ts`](./config/site.ts).
 
-**Status: Phase 3 (Listings & moderation) done.** Phases 4–6 come next, one at a time.
+**Status: Phase 4 (Search, browse & home) done.** Phases 5–6 come next, one at a time.
 
 ## Stack
 
@@ -39,20 +39,26 @@ Set `SEED_DEMO=false` in production.
 | `db:migrate` / `db:deploy` | Prisma migrate (dev / production) |
 | `db:seed` | Seed data; safe to run again (upserts) |
 | `db:studio` | Prisma Studio |
+| `npx tsx scripts/demo-deals.ts` | **Local only.** Adds 4 demo sellers and 42 live demo deals so browse/search have content (`--clear` removes them). Never run on the live site. |
 
 ## Layout
 
 ```
-app/[locale]/(public)     home, categories, seller/[id] public profile, static pages
+app/[locale]/(public)     home, search, deals/[tier], category/[slug], listing/[slug], categories, seller/[id], static pages
 app/[locale]/(auth)       login, register, verify-phone, verify-email
 app/[locale]/dashboard    user panel (Buying / Selling toggle)
 app/[locale]/moderator    moderator panel
 app/[locale]/admin        admin panel
 app/actions/auth.ts       register / login / logout server actions
 app/actions/listing.ts    listing wizard save, uploads, pause / resume / delete
+app/actions/deals.ts      load more (infinite scroll), wishlist toggle
 app/actions/moderation.ts approve, approve with new tier, request changes, reject, remove
 app/actions/profile.ts    profile edit, avatar, OTP, email verify, Facebook, ID doc, password
 app/api/files/[...key]    serves uploads (ID documents: owner + admin only)
+app/api/search/suggest    search box typeahead
+app/api/listings/[id]/view view counter (feeds Trending)
+components/deals/         deal card (tilt, price drop), grid, filters, gallery, search box
+components/home/          3D tier orbs + CSS fallback
 auth.ts, auth.config.ts   Auth.js (credentials: phone or email + password; Google if keys set)
 proxy.ts                  role guard + locale routing (Next 16 renamed middleware → proxy)
 lib/roles.ts              which role can open which area
@@ -60,6 +66,8 @@ lib/session.ts            requireRole() / requireUser() for layouts and actions
 lib/score.ts              Profile Score maths + seller badge (server only)
 lib/discount.ts           discount maths + tier lock (shared by client and server)
 lib/listings.ts           listing statuses, slug, expiry sweep
+lib/deal-query.ts         browse/search URL query (Zod)
+lib/data/deals.ts         search engine: Postgres full-text, filters, sorts, keyset paging
 lib/notify.ts             in-app + SMS + email notifications
 lib/audit.ts              audit log writer (every staff action)
 lib/otp.ts                hashed phone OTP + email tokens, rate limited
@@ -89,5 +97,9 @@ prisma/seed.ts            seed
 - **The 3D score ring** loads only on devices with WebGL and 4 GB+ RAM that don't prefer reduced motion. Everyone else gets a flat SVG ring. A WebGL error also falls back to the SVG ring.
 
 - **Cache Components is off.** Session-based role checks and next-intl both run per request.
-- **Every page currently renders per request**, because the header reads the session. In Phase 4 the user menu moves to a client island so public pages can use ISR.
+- **Search** uses PostgreSQL full-text search (`simple` config, prefix matching, GIN index) plus a title `ILIKE` fallback, so partial words and Bangla titles match. Paging uses keyset cursors, so infinite scroll never repeats or skips a deal when new deals are approved.
+- **Recommended sort** puts Verified Sellers (score 80+) first, then search relevance, then the newest approval.
+- **Deal cards** tilt toward the mouse (max 10°), the photo lifts and the tier sticker peels. The photo morphs into the listing page (React View Transitions). Touch screens and reduced motion get flat cards.
+- **Home orbs** are WebGL only on capable devices (same check as the score ring, plus Data Saver and `?lite=1`). Everyone else gets matte CSS spheres that are plain links.
+- **Every page still renders per request**, because the header reads the session. Moving the user menu to a client island (for ISR) is left for later; the pages are fast enough on cPanel at this size.
 - **shadcn components are hand-written in shadcn style.** `ui.shadcn.com` was blocked in the build environment. `components.json` is set up, so `npx shadcn add <component>` works on a normal network.

@@ -10,7 +10,8 @@ import { badgeFor } from "@/lib/score";
 import { locationLabel } from "@/config/locations";
 import { formatNumber } from "@/lib/utils";
 import { sweepListings } from "@/lib/listings";
-import { DealCard, dealCardInclude, toDealCard } from "@/components/listing/deal-card";
+import { DealCard } from "@/components/deals/deal-card";
+import { cardsFor } from "@/lib/data/deals";
 
 const RING_COLOR = { new: "#FF5A3C", trusted: "#2F6BFF", verified: "#E3A008" } as const;
 
@@ -50,7 +51,7 @@ export default async function SellerPage({ params }: { params: Promise<{ locale:
   await sweepListings();
   const deals = listingsHidden
     ? []
-    : await prisma.listing.findMany({ where: { sellerId: seller.id, status: "LIVE" }, orderBy: { approvedAt: "desc" }, take: 24, include: dealCardInclude });
+    : await cardsFor((await prisma.listing.findMany({ where: { sellerId: seller.id, status: "LIVE", approvedTierId: { not: null } }, orderBy: { approvedAt: "desc" }, take: 24, select: { id: true } })).map((l) => l.id));
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
@@ -106,7 +107,7 @@ export default async function SellerPage({ params }: { params: Promise<{ locale:
         <h2 className="font-display text-xl font-bold">{t("liveDeals")}</h2>
         {deals.length > 0 ? (
           <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {deals.map((d) => <DealCard key={d.slug} deal={toDealCard(d)} locale={locale} />)}
+            {deals.map((d) => <DealCard key={d.id} deal={d} locale={locale} />)}
           </div>
         ) : (
           <div className="card mt-4 flex flex-col items-center gap-3 px-6 py-14 text-center">

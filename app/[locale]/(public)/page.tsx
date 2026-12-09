@@ -1,30 +1,29 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import {
-  ArrowRight, ArrowDownRight, BadgeCheck, Calculator, Footprints, HandCoins, ShieldCheck, Smartphone, Sofa, Tag, Truck,
-} from "lucide-react";
+import { ArrowRight, BadgeCheck, Calculator, Clock, Flame, HandCoins, PackageOpen, ShieldCheck, Tag, Truck } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { buttonVariants } from "@/components/ui/button";
-import { TierTag } from "@/components/ui/tier-tag";
 import { IconTile, ACCENTS } from "@/components/ui/icon-tile";
 import { CategoryIcon } from "@/components/catalog/category-icon";
+import { Avatar } from "@/components/profile/avatar";
+import { SellerBadge } from "@/components/profile/seller-badge";
+import { DealCard } from "@/components/deals/deal-card";
+import { TierOrbs } from "@/components/home/tier-orbs";
 import { getCategoryTree, getTiers } from "@/lib/data/catalog";
-import { formatNumber, formatPrice } from "@/lib/utils";
-
-export const revalidate = 300;
+import { findDeals, tierCounts, topSellers, trendingDeals, wishlistedIds } from "@/lib/data/deals";
+import { parseDealQuery } from "@/lib/deal-query";
+import { getCurrentUser } from "@/lib/session";
+import { formatNumber } from "@/lib/utils";
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("home");
-  const [tiers, categories] = await Promise.all([getTiers(), getCategoryTree()]);
-  const tierColor = (p: number) => tiers.find((x) => x.percent === p)?.color ?? "#12A150";
-
-  // Illustration only — shows how a verified price drop looks.
-  const examples = [
-    { icon: Smartphone, color: "#2F6BFF", title: t("exPhone"), was: 42000, now: 16800, tier: 60, rot: -6, pos: "left-0 top-0 z-10" },
-    { icon: Footprints, color: "#E0337E", title: t("exShoes"), was: 6500, now: 1950, tier: 70, rot: 4, pos: "right-0 top-[124px] z-20 sm:top-[136px]" },
-    { icon: Sofa, color: "#F26A00", title: t("exSofa"), was: 55000, now: 27500, tier: 50, rot: -2, pos: "left-3 bottom-0 z-30 sm:left-10" },
-  ];
+  const tb = await getTranslations("browse");
+  const [tiers, categories, counts, trending, newest, sellers, user] = await Promise.all([
+    getTiers(), getCategoryTree(), tierCounts(), trendingDeals(8), findDeals(parseDealQuery({ sort: "newest" }), null, 8), topSellers(6), getCurrentUser(),
+  ]);
+  const wished = await wishlistedIds(user?.id, [...trending, ...newest.items].map((d) => d.id));
+  const hasDeals = newest.items.length > 0;
 
   return (
     <div>
@@ -44,7 +43,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">{t("subtitle")}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/categories" className={buttonVariants({ size: "lg" })}>
+              <Link href="/search" className={buttonVariants({ size: "lg" })}>
                 {t("browse")} <ArrowRight />
               </Link>
               <Link href="/dashboard/listings/new" className={buttonVariants({ size: "lg", variant: "outline" })}>
@@ -65,36 +64,58 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             </ul>
           </div>
 
-          {/* Deal-card collage */}
-          <div className="relative mx-auto h-[420px] w-full max-w-[460px] sm:h-[460px]" aria-hidden>
-            <div className="absolute left-1/2 top-1/2 size-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sun/30" />
-            <div className="absolute right-6 top-10 size-16 rounded-2xl bg-sky/15 rotate-12" />
-            <div className="absolute bottom-10 right-4 size-10 rounded-full border-4 border-berry/30" />
-            {examples.map((ex, i) => (
-              <div
-                key={ex.title}
-                className={`card absolute w-[220px] p-4 animate-float sm:w-[250px] ${ex.pos}`}
-                style={{ ["--r" as string]: `${ex.rot}deg`, transform: `rotate(${ex.rot}deg)`, animationDelay: `${i * 0.9}s`, boxShadow: "var(--shadow-lift)" }}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <IconTile color={ex.color} className="size-14 rounded-2xl"><ex.icon className="size-7" /></IconTile>
-                  <TierTag percent={ex.tier} color={tierColor(ex.tier)} locale={locale} size="sm" verified />
-                </div>
-                <p className="mt-3 font-semibold">{ex.title}</p>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="font-display text-2xl font-extrabold">{formatPrice(ex.now, locale)}</span>
-                  <span className="text-sm text-muted line-through decoration-brand decoration-2">{formatPrice(ex.was, locale)}</span>
-                </div>
-              </div>
-            ))}
-            <span className="absolute right-0 bottom-28 z-40 sm:right-auto sm:-left-6 sm:bottom-[150px] inline-flex items-center gap-1 rounded-full bg-foreground px-3 py-1.5 text-xs font-bold text-white shadow-[0_3px_0_#000]">
-              <ArrowDownRight className="size-4 text-sun" /> {t("priceDropped")}
-            </span>
-          </div>
+          {/* 3D discount orbs (CSS poster on weak devices / reduced motion) */}
+          <TierOrbs
+            tiers={tiers.map((x) => ({ percent: x.percent, color: x.color }))}
+            labels={Object.fromEntries(tiers.map((x) => [x.percent, tb("tierTitle", { n: formatNumber(x.percent, locale) })]))}
+          />
         </div>
       </section>
 
+      {/* ---------------------------------------------------------------- STICKY TIER BAR */}
+      <nav className="sticky top-[var(--header-h,64px)] z-30 border-b border-border bg-surface/90 backdrop-blur-md" aria-label={t("tiersTitle")} data-testid="tier-bar">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none]">
+          <Link href="/search" className="shrink-0 rounded-full bg-foreground px-4 py-1.5 text-sm font-bold text-white">{tb("allDeals")}</Link>
+          {tiers.map((tier) => (
+            <Link key={tier.percent} href={`/deals/${tier.percent}`} style={{ ["--t" as string]: tier.color }}
+              className="inline-flex shrink-0 items-center gap-2 rounded-full border-2 border-[color-mix(in_oklab,var(--t),white_55%)] py-1 pl-3 pr-1.5 text-sm transition hover:bg-[color-mix(in_oklab,var(--t),white_88%)]">
+              <span className="font-display font-extrabold text-[color-mix(in_oklab,var(--t),black_28%)]">{formatNumber(tier.percent, locale)}%</span>
+              <span className="rounded-full bg-[color-mix(in_oklab,var(--t),white_85%)] px-2 py-0.5 text-xs font-semibold text-[color-mix(in_oklab,var(--t),black_25%)]">{formatNumber(counts[tier.percent] ?? 0, locale)}</span>
+            </Link>
+          ))}
+        </div>
+      </nav>
+
       <div className="mx-auto max-w-7xl px-4">
+        {hasDeals ? (
+          <>
+            {trending.length > 0 && (
+              <section className="pt-12" data-testid="trending">
+                <RailTitle icon={<Flame className="size-5" />} color="#F26A00" title={t("trendingTitle")} href="/search" more={tb("seeAllDeals")} />
+                {/* morph={false}: a deal may also appear under "Newest", and view-transition names must be unique */}
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+                  {trending.map((d, i) => <DealCard key={d.id} deal={d} locale={locale} wished={wished.includes(d.id)} morph={false} priority={i < 2} />)}
+                </div>
+              </section>
+            )}
+            <section className="pt-12" data-testid="newest">
+              <RailTitle icon={<Clock className="size-5" />} color="#2F6BFF" title={t("newestTitle")} href="/search?sort=newest" more={tb("seeAllDeals")} />
+              <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+                {newest.items.map((d) => <DealCard key={d.id} deal={d} locale={locale} wished={wished.includes(d.id)} />)}
+              </div>
+            </section>
+          </>
+        ) : (
+          <section className="pt-12" data-testid="home-empty">
+            <div className="card flex flex-col items-center gap-3 px-6 py-14 text-center">
+              <span className="icon-tile size-16" style={{ ["--c" as string]: "var(--tangerine)" }}><PackageOpen className="size-8" /></span>
+              <h2 className="font-display text-2xl font-extrabold">{t("emptyTitle")}</h2>
+              <p className="max-w-md text-sm text-muted">{t("emptyText")}</p>
+              <Link href="/dashboard/listings/new" className={buttonVariants({ className: "mt-2" })}><Tag /> {t("post")}</Link>
+            </div>
+          </section>
+        )}
+
         {/* ---------------------------------------------------------------- TIERS */}
         <section className="py-14">
           <SectionTitle kicker={t("tiersKicker")} title={t("tiersTitle")} />
@@ -149,6 +170,25 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
         </section>
 
+        {sellers.length > 0 && (
+          <section className="py-8" data-testid="top-sellers">
+            <SectionTitle kicker={t("sellersKicker")} title={t("sellersTitle")} />
+            <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {sellers.map((s) => (
+                <Link key={s.id} href={`/seller/${s.id}`} className="card card-hover flex items-center gap-4 p-4">
+                  <Avatar src={s.avatarUrl} name={s.name} size={56} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-display text-lg font-bold">{s.name}</span>
+                    <SellerBadge score={s.profileScore} size="sm" />
+                    <span className="mt-1 block text-xs text-muted">{s.district} · {t("sellerDeals", { n: s._count.listings, shown: formatNumber(s._count.listings, locale) })}</span>
+                  </span>
+                  <ArrowRight className="size-4 text-muted" />
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* ---------------------------------------------------------------- HOW IT WORKS */}
         <section className="py-14">
           <SectionTitle kicker={t("howKicker")} title={t("howTitle")} />
@@ -194,10 +234,22 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   );
 }
 
+function RailTitle({ icon, color, title, href, more }: { icon: React.ReactNode; color: string; title: string; href: string; more: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <h2 className="flex items-center gap-3 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+        <IconTile color={color} className="size-10 rounded-xl">{icon}</IconTile>
+        {title}
+      </h2>
+      <Link href={href} className={buttonVariants({ variant: "link" })}>{more} <ArrowRight /></Link>
+    </div>
+  );
+}
+
 function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
   return (
     <div>
-      <p className="font-display text-sm font-bold uppercase tracking-[0.16em] text-brand">{kicker}</p>
+      <p className="font-display text-sm font-bold uppercase tracking-[0.16em] text-[color-mix(in_oklab,var(--brand),black_32%)]">{kicker}</p>
       <h2 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
     </div>
   );

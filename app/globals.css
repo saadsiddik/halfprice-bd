@@ -154,3 +154,77 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ---------------------------------------------------------------- Phase 4: deal cards */
+@layer components {
+  /* 3D tilt: JS sets --rx/--ry (deg) and --mx/--my (%) on pointer move. */
+  .tilt {
+    --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%;
+    transform-style: preserve-3d;
+    transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+    transition: transform 0.35s var(--ease-spring), box-shadow 0.25s ease;
+    will-change: transform;
+  }
+  .tilt:hover { box-shadow: var(--shadow-lift); }
+  .tilt[data-active] { transition: transform 0.08s linear, box-shadow 0.25s ease; }
+  .tilt .tilt-lift { transform: translateZ(0); transition: transform 0.35s var(--ease-spring); }
+  .tilt:hover .tilt-lift { transform: translateZ(28px) scale(1.02); }
+  /* soft paper sheen that follows the pointer (white, never a glow) */
+  .tilt .tilt-sheen {
+    background: radial-gradient(circle at var(--mx) var(--my), rgb(255 255 255 / 0.35), transparent 55%);
+    opacity: 0; transition: opacity 0.25s ease; pointer-events: none;
+  }
+  .tilt:hover .tilt-sheen { opacity: 1; }
+  /* sticker peels up from its corner */
+  .tilt .peel { transform-origin: 0 0; transition: transform 0.35s var(--ease-spring); }
+  .tilt:hover .peel { transform: translateZ(40px) rotate(-6deg) translateY(-2px); }
+  .peel::after {
+    content: ""; position: absolute; right: -2px; bottom: -2px; width: 14px; height: 14px;
+    background: linear-gradient(135deg, transparent 50%, rgb(0 0 0 / 0.18) 50%, #fff 62%);
+    border-radius: 0 0 10px 0; opacity: 0; transition: opacity 0.2s ease;
+  }
+  .tilt:hover .peel::after { opacity: 1; }
+
+  /* Price drop: strike line draws, then digits roll down to the offer price. */
+  .pd-strike { position: relative; }
+  .pd-strike::after {
+    content: ""; position: absolute; left: -2px; right: -2px; top: 55%; height: 2px;
+    background: var(--brand); border-radius: 2px; transform-origin: left; transform: scaleX(1) rotate(-6deg);
+  }
+  .pd[data-run] .pd-strike::after { animation: pd-strike 0.45s ease-out both; }
+  .pd-digit { display: inline-block; height: 1.15em; overflow: hidden; vertical-align: bottom; }
+  .pd-digit > span { display: flex; flex-direction: column; transform: translateY(calc(var(--d) * -1.15em)); }
+  .pd-digit > span > span { height: 1.15em; line-height: 1.15em; }
+  .pd[data-run] .pd-digit > span { animation: pd-roll 0.9s var(--ease-spring) both; animation-delay: calc(0.35s + var(--i) * 40ms); }
+  @keyframes pd-strike { from { transform: scaleX(0) rotate(-6deg); } }
+  @keyframes pd-roll { from { transform: translateY(0); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tilt, .tilt:hover .tilt-lift, .tilt:hover .peel { transform: none !important; }
+}
+::view-transition-group(.morph) { animation-duration: 380ms; }
+::view-transition-image-pair(.morph) { animation-name: via-blur; }
+@keyframes via-blur { 30% { filter: blur(2px); } }
+@keyframes heart-pop { 40% { transform: scale(1.45); } }
+@layer components {
+  .filter-select {
+    width: 100%; height: 2.5rem; border-radius: 12px; border: 1px solid var(--border-strong);
+    background: var(--surface); padding: 0 0.75rem; font-size: 0.875rem; outline: none;
+  }
+  .filter-select:focus { border-color: var(--foreground); }
+}
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes fade-in { from { opacity: 0; } }
+@layer components {
+  /* Matte sphere, lit from top-left (CSS fallback for the 3D orbs). */
+  .orb-poster {
+    background:
+      radial-gradient(circle at 34% 28%, color-mix(in oklab, var(--c), white 45%) 0%, var(--c) 42%, color-mix(in oklab, var(--c), black 22%) 100%);
+    box-shadow: 0 24px 30px -18px color-mix(in oklab, var(--c), black 40%);
+    animation: float 6s ease-in-out infinite;
+    transition: scale 0.3s var(--ease-spring);
+  }
+  .orb-poster:hover { scale: 1.06; }
+}
+:root { --header-h: 121px; }
+@media (min-width: 768px) { :root { --header-h: 65px; } }

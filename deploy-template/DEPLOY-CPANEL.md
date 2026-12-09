@@ -95,6 +95,14 @@ When a new phase is ready, upload the new zip over the old files, run any new `d
 No new environment variables in Phase 3. Listing photos go into the same `UPLOAD_DIR` folder.
 Deals that pass their end date are hidden automatically. No cron job needed.
 
+### Upgrading from Phase 3 to Phase 4
+1. phpPgAdmin → your database → **SQL**: paste and run `database/upgrade-phase4.sql` (only once; safe if run twice).
+   On an older phase? Run the earlier upgrade files first, in order (phase2 → phase3 → phase4).
+2. Upload the new zip over the old files → **Extract** → overwrite all.
+3. Setup Node.js App → **Restart**.
+
+No new environment variables in Phase 4. The search index makes the search box fast; without it search still works, just slower.
+
 ## Troubleshooting
 - **"node_modules folder must not exist" / cPanel won't create the app:** some CloudLinux servers manage `node_modules` themselves. Tell Claude. A variant of the package for that setup is easy to make.
 - **"Incomplete response" / 503:** open the app's log in Setup Node.js App (or `stderr.log` in the app folder) and send the last lines to Claude.

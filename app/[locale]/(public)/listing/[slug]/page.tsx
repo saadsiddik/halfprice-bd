@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BadgeCheck, Bike, MapPin, ShieldCheck, Store, Truck, Wallet } from "lucide-react";
@@ -11,10 +10,19 @@ import { Avatar } from "@/components/profile/avatar";
 import { SellerBadge } from "@/components/profile/seller-badge";
 import { locationLabel } from "@/config/locations";
 import { formatNumber, formatPrice } from "@/lib/utils";
+import { getCurrentUser } from "@/lib/session";
+import { similarDeals, wishlistedIds } from "@/lib/data/deals";
+import { siteConfig } from "@/config/site";
+import { Gallery } from "@/components/deals/gallery";
+import { PriceDrop } from "@/components/deals/price-drop";
+import { WishButton } from "@/components/deals/wish-button";
+import { BuyNow } from "@/components/deals/buy-now";
+import { ViewPing } from "@/components/deals/view-ping";
+import { DealCard } from "@/components/deals/deal-card";
 
 /**
- * Basic public listing page. Only LIVE listings exist for the public (spec rule 4).
- * Phase 4 adds the full gallery, 3D tilt, related deals and Buy Now.
+ * Public listing page. Only LIVE listings exist for the public (spec rule 4).
+ * Gallery (swipe, thumbnails, zoom) · price drop · Buy Now · wishlist · similar deals · JSON-LD.
  */
 async function getListing(slug: string) {
   await sweepListings();
@@ -33,7 +41,13 @@ async function getListing(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const l = await getListing(slug);
-  return l ? { title: l.title, description: l.description.slice(0, 155) } : {};
+  if (!l) return {};
+  const image = l.images[0] ? `/api/files/${l.images[0].url}` : undefined;
+  return {
+    title: l.title,
+    description: l.description.slice(0, 155),
+    openGraph: { title: l.title, description: l.description.slice(0, 155), images: image ? [image] : undefined },
+  };
 }
 
 export default async function ListingPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
@@ -46,40 +60,57 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
   const attrDefs = await attributesFor(l.categoryId);
   const original = l.verifiedOriginalPrice ?? l.originalPrice;
   const icons = { seller: Bike, courier: Truck, pickup: Store } as const;
+  const tier = l.approvedTier;
+  const user = await getCurrentUser();
+  const [wished, similar] = await Promise.all([
+    wishlistedIds(user?.id, [l.id]),
+    similarDeals({ id: l.id, categoryId: l.categoryId, tierPercent: tier.percent }),
+  ]);
+  const similarWished = await wishlistedIds(user?.id, similar.map((d) => d.id));
+  const here = `${bn ? "/bn" : ""}/listing/${l.slug}`;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: l.title,
+    description: l.description.slice(0, 500),
+    image: l.images.map((i) => `${siteConfig.url}/api/files/${i.url}`),
+    ...(l.brand ? { brand: { "@type": "Brand", name: l.brand } } : {}),
+    itemCondition: `https://schema.org/${l.condition === "new" ? "NewCondition" : l.condition === "refurbished" ? "RefurbishedCondition" : "UsedCondition"}`,
+    offers: {
+      "@type": "Offer",
+      price: l.offerPrice,
+      priceCurrency: "BDT",
+      availability: l.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+      url: `${siteConfig.url}${here}`,
+      ...(l.dealEndsAt ? { priceValidUntil: l.dealEndsAt.toISOString().slice(0, 10) } : {}),
+      seller: { "@type": "Person", name: l.seller.name ?? "Seller" },
+    },
+  };
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <ViewPing id={l.id} />
       <p className="mb-4 text-sm text-muted">
-        <Link href="/categories" className="hover:underline">{bn ? l.category.parent?.nameBn ?? l.category.nameBn : l.category.parent?.name ?? l.category.name}</Link>
-        {l.category.parent && <> › {bn ? l.category.nameBn : l.category.name}</>}
+        <Link href={`/category/${l.category.parent?.slug ?? l.category.slug}`} className="hover:underline">{bn ? l.category.parent?.nameBn ?? l.category.nameBn : l.category.parent?.name ?? l.category.name}</Link>
+        {l.category.parent && <> › <Link href={`/category/${l.category.slug}`} className="hover:underline">{bn ? l.category.nameBn : l.category.name}</Link></>}
       </p>
       <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
-        <div className="space-y-3">
-          <div className="card relative aspect-square overflow-hidden p-0">
-            <Image src={`/api/files/${l.images[0].url}`} alt={l.title} fill priority sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" unoptimized />
-            <span className="absolute left-4 top-4"><TierTag percent={l.approvedTier.percent} color={l.approvedTier.color} locale={locale} size="lg" verified /></span>
-          </div>
-          {l.images.length > 1 && (
-            <div className="grid grid-cols-5 gap-2">
-              {l.images.slice(1).map((img) => (
-                <a key={img.id} href={`/api/files/${img.url}`} target="_blank" rel="noreferrer" className="card relative aspect-square overflow-hidden p-0">
-                  <Image src={`/api/files/${img.url}`} alt="" fill sizes="120px" className="object-cover" unoptimized />
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
+        <Gallery images={l.images.map((i) => i.url)} title={l.title} slug={l.slug} badge={<TierTag percent={tier.percent} color={tier.color} locale={locale} size="lg" verified />} />
 
         <div className="space-y-5">
           <p className="inline-flex items-center gap-1.5 rounded-full bg-leaf/12 px-3 py-1 text-xs font-bold text-leaf" data-testid="verified-badge">
-            <BadgeCheck className="size-4" /> {t("verifiedBadge", { p: formatNumber(l.approvedTier.percent, locale) })}
+            <BadgeCheck className="size-4" /> {t("verifiedBadge", { p: formatNumber(tier.percent, locale) })}
           </p>
-          <h1 className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">{l.title}</h1>
-          <div className="flex flex-wrap items-baseline gap-3">
-            <span className="font-display text-5xl font-extrabold tracking-tight">{formatPrice(l.offerPrice, locale)}</span>
-            <span className="text-xl text-muted line-through decoration-brand decoration-2">{formatPrice(original, locale)}</span>
+          <div className="flex items-start gap-3">
+            <h1 className="flex-1 font-display text-3xl font-extrabold leading-tight sm:text-4xl">{l.title}</h1>
+            <WishButton listingId={l.id} initial={wished.length > 0} size="lg" className="shrink-0" />
           </div>
-          <p className="text-sm font-semibold text-leaf">{t("youSave", { amount: formatPrice(original - l.offerPrice, locale) })}</p>
+          <div className="rounded-3xl border border-border bg-surface p-5" style={{ ["--t" as string]: tier.color }}>
+            <PriceDrop offer={l.offerPrice} original={original} locale={locale} size="lg" />
+            <p className="mt-2 text-sm font-semibold text-leaf">{t("youSave", { amount: formatPrice(original - l.offerPrice, locale) })}</p>
+            <div className="mt-4"><BuyNow loggedIn={!!user} loginHref={`${bn ? "/bn" : ""}/login?callbackUrl=${encodeURIComponent(here)}`} soldOut={l.stock < 1} /></div>
+          </div>
 
           <div className="card space-y-3 p-5 text-sm">
             <p className="flex items-center gap-2"><MapPin className="size-4 text-tangerine" /> {locationLabel(l.division, l.district, l.area, locale)}</p>
@@ -92,8 +123,6 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             <p className="text-muted">{t("chargesLine", { inside: formatPrice(l.deliveryInsideDhaka, locale), outside: formatPrice(l.deliveryOutsideDhaka, locale) })}</p>
             <p className="flex items-center gap-2"><Wallet className="size-4 text-leaf" /> {t(`pay_${l.allowCod && l.allowAdvance ? "both" : l.allowCod ? "cod" : "advance"}`)}</p>
           </div>
-
-          <div className="rounded-3xl border border-dashed border-border-strong p-5 text-sm text-muted">{t("orderingSoon")}</div>
 
           <Link href={`/seller/${l.seller.id}`} className="card card-hover flex items-center gap-3 p-4">
             <Avatar src={l.seller.avatarUrl} name={l.seller.name} size={48} />
@@ -125,6 +154,15 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
           </dl>
         </div>
       </section>
+
+      {similar.length > 0 && (
+        <section className="mt-12" data-testid="similar">
+          <h2 className="font-display text-2xl font-extrabold">{t("similar")}</h2>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+            {similar.slice(0, 8).map((d) => <DealCard key={d.id} deal={d} locale={locale} wished={similarWished.includes(d.id)} />)}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -8,8 +8,8 @@ import { siteConfig } from "@/config/site";
 import { SiteHeader } from "@/components/layout/site-header";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/unbounded";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource/hind-siliguri/400.css";
 import "@fontsource/hind-siliguri/600.css";
 import "@fontsource/hind-siliguri/700.css";
@@ -31,13 +31,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 export const viewport: Viewport = {
-  themeColor: siteConfig.colors.midnight,
+  themeColor: siteConfig.colors.paper,
   width: "device-width",
   initialScale: 1,
 };
-
-// Applies the saved theme before paint (dark is default).
-const themeScript = `try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light')}catch(e){}`;
 
 export default async function LocaleLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -45,11 +42,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
-      <body className="bg-gravity noise min-h-dvh">
+    <html lang={locale}>
+      <body className="min-h-dvh">
         <NextIntlClientProvider>
           <div className="relative z-10 flex min-h-dvh flex-col">
             <SiteHeader />

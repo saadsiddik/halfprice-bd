@@ -23,10 +23,10 @@ export function LocaleSwitcher({ className }: { className?: string }) {
         const qs = searchParams.toString();
         start(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { locale: next }));
       }}
-      className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-surface", pending && "opacity-60", className)}
+      className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-foreground/5", pending && "opacity-60", className)}
       lang={next}
     >
-      <Languages className="size-4" />
+      <Languages className="size-4 text-sky" />
       {t("language")}
     </button>
   );

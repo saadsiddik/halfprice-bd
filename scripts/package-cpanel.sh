@@ -12,6 +12,7 @@ cp -a .next/static "$OUT/.next/static"
 cp -a public "$OUT/public"
 cp deploy-template/{app.js,package.json,.env.example,DEPLOY-CPANEL.md} "$OUT/"
 cp deploy-template/02-seed-data.sql "$OUT/database/02-seed-data.sql"
-cat prisma/migrations/*/migration.sql > "$OUT/database/01-schema.sql"
+cp deploy-template/upgrade-*.sql "$OUT/database/"
+for f in prisma/migrations/*/migration.sql; do echo "-- $(basename "$(dirname "$f")")"; cat "$f"; echo; done > "$OUT/database/01-schema.sql"
 (cd "$OUT" && zip -qr ../halfprice-bd-cpanel.zip .)
 echo "Created deploy/halfprice-bd-cpanel.zip"

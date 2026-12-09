@@ -102,7 +102,7 @@ async function main() {
   for (const t of siteConfig.tiersFallback) {
     await prisma.discountTier.upsert({
       where: { percent: t.percent },
-      update: { label: t.label, labelBn: t.labelBn, color: t.color },
+      update: { label: t.label, labelBn: t.labelBn, name: t.name, nameBn: t.nameBn, color: t.color },
       create: { ...t, active: true },
     });
   }

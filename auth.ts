@@ -15,7 +15,7 @@ const REFRESH_MS = 60_000;
 
 const googleEnabled = !!(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth, signIn, signOut, unstable_update: updateSession } = NextAuth({
   ...authConfig,
   logger: {
     // Wrong passwords / banned logins are expected — don't dump stack traces for them.
@@ -62,7 +62,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       user.id = dbUser.id;
       return true;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
+      if (trigger === "update") token.refreshedAt = 0; // profile changed: re-read now
       if (user?.id) {
         token.id = user.id;
         token.refreshedAt = 0; // force a DB read below

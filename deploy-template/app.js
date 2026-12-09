@@ -5,4 +5,5 @@
 process.env.HOSTNAME = "0.0.0.0";
 process.env.NODE_ENV = process.env.NODE_ENV || "production";
 process.env.AUTH_TRUST_HOST = process.env.AUTH_TRUST_HOST || "true";
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- CommonJS entry for cPanel/Passenger
 require("./server.js");

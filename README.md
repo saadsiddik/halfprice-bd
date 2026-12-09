@@ -2,7 +2,7 @@
 
 A marketplace for Bangladesh where every deal is 50% off or more and a moderator verifies it before it goes live. The full spec is in [`SPEC.md`](./SPEC.md). The brand name is a placeholder kept in [`config/site.ts`](./config/site.ts).
 
-**Status: Phase 1 (Foundation) done.** Phases 2–6 come next, one at a time.
+**Status: Phase 2 (Profiles & Profile Score) done.** Phases 3–6 come next, one at a time.
 
 ## Stack
 
@@ -43,17 +43,22 @@ Set `SEED_DEMO=false` in production.
 ## Layout
 
 ```
-app/[locale]/(public)     home, categories, static pages
-app/[locale]/(auth)       login, register, verify-phone*, verify-email*
+app/[locale]/(public)     home, categories, seller/[id] public profile, static pages
+app/[locale]/(auth)       login, register, verify-phone, verify-email
 app/[locale]/dashboard    user panel (Buying / Selling toggle)
 app/[locale]/moderator    moderator panel
 app/[locale]/admin        admin panel
 app/actions/auth.ts       register / login / logout server actions
+app/actions/profile.ts    profile edit, avatar, OTP, email verify, Facebook, ID doc, password
+app/api/files/[...key]    serves uploads (ID documents: owner + admin only)
 auth.ts, auth.config.ts   Auth.js (credentials: phone or email + password; Google if keys set)
 proxy.ts                  role guard + locale routing (Next 16 renamed middleware → proxy)
 lib/roles.ts              which role can open which area
 lib/session.ts            requireRole() / requireUser() for layouts and actions
-lib/score.ts              Profile Score maths (server only)
+lib/score.ts              Profile Score maths + seller badge (server only)
+lib/otp.ts                hashed phone OTP + email tokens, rate limited
+lib/storage.ts            image uploads → WebP, EXIF/GPS stripped (local disk, UPLOAD_DIR)
+lib/sms, lib/email        providers: console (test mode) / BulkSMSBD / SMTP / Resend
 lib/validators.ts         Zod schemas, BD phone normalisation
 config/site.ts            brand, tier fallbacks
 config/panels.ts          panel menus
@@ -62,8 +67,6 @@ prisma/schema.prisma      full data model for all phases
 prisma/seed.ts            seed
 ```
 
-\* placeholder until Phase 2.
-
 ## How roles are enforced
 
 1. **`proxy.ts`** runs before every request. Guests are sent to `/login?callbackUrl=…`. A user without the right role gets a 403 page. `/api/admin/*` and `/api/moderator/*` return 401 or 403 JSON.
@@ -71,6 +74,10 @@ prisma/seed.ts            seed
 3. **The JWT re-reads role and status from the database every 60 s**, so role changes and bans take effect quickly. A banned user's session ends.
 
 ## Notes
+
+- **Design: "Paper & Ink"**, light only. Warm white background, coral brand colour, coloured icon tiles, pressable buttons, ticket-shaped discount tags. Tier names: 50 Half Price · 60 Super Saver · 70 Mega Deal · 80 Steal Deal.
+- **SMS and email run in test mode** (`console`) until a gateway is set in `.env`. In test mode the code or link is shown on screen.
+- **The 3D score ring** loads only on devices with WebGL and 4 GB+ RAM that don't prefer reduced motion. Everyone else gets a flat SVG ring. A WebGL error also falls back to the SVG ring.
 
 - **Cache Components is off.** Session-based role checks and next-intl both run per request.
 - **Every page currently renders per request**, because the header reads the session. In Phase 4 the user menu moves to a client island so public pages can use ISR.

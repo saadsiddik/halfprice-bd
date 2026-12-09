@@ -29,9 +29,9 @@ export default async function AdminHome() {
       <PanelHeading title={t("adminDashboard")} subtitle={t("placeholder")} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((c) => (
-          <div key={c.label} className="glass p-6">
+          <div key={c.label} className="card p-6">
             <p className="text-sm text-muted">{c.label}</p>
-            <p className="mt-2 font-display text-3xl font-black">{c.value}</p>
+            <p className="mt-2 font-display text-3xl font-extrabold">{c.value}</p>
           </div>
         ))}
       </div>

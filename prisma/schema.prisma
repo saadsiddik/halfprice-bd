@@ -68,6 +68,8 @@ model User {
   district          String?
   area              String?
   idVerifiedAt      DateTime?
+  idDocKey          String?       // private upload key (NID / trade licence), visible to owner + admin only
+  idSubmittedAt     DateTime?
   role              Role          @default(USER)
   status            AccountStatus @default(ACTIVE)
   statusReason      String?
@@ -119,6 +121,8 @@ model DiscountTier {
   percent   Int      @unique
   label     String
   labelBn   String?
+  name      String?  // friendly tier name, e.g. "Mega Deal"
+  nameBn    String?
   color     String
   active    Boolean  @default(true)
   createdAt DateTime @default(now())

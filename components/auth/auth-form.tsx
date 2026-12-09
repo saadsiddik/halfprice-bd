@@ -26,7 +26,7 @@ export function AuthForm({
     <form action={formAction} className="space-y-4" noValidate>
       {callbackUrl && <input type="hidden" name="callbackUrl" value={callbackUrl} />}
       {state.error && (
-        <p role="alert" className="rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
+        <p role="alert" className="rounded-2xl bg-danger/8 px-4 py-3 text-sm font-medium text-danger">
           {t(state.error as never)}
         </p>
       )}

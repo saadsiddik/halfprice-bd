@@ -10,8 +10,8 @@ export async function PanelPlaceholder({ href }: { href: string }) {
   return (
     <>
       <PanelHeading title={item ? t(item.key as never) : href} />
-      <div className="glass flex flex-col items-center gap-3 px-6 py-16 text-center">
-        <Construction className="size-10 text-tier-80" />
+      <div className="card flex flex-col items-center gap-3 px-6 py-16 text-center">
+        <span className="icon-tile size-16 rounded-3xl" style={{ ["--c" as string]: "#F26A00" }}><Construction className="size-8" /></span>
         <p className="text-muted">{t("placeholder")}</p>
       </div>
     </>

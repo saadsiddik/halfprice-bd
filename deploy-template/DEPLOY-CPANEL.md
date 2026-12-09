@@ -56,6 +56,14 @@ Under **Environment variables**, add:
 | `AUTH_TRUST_HOST` | `true` |
 | `NEXT_PUBLIC_SITE_URL` | `https://your-domain` |
 | `NODE_ENV` | `production` |
+| `UPLOAD_DIR` | a folder **outside** the app folder for uploaded photos, e.g. `/home/cpuser/halfprice-uploads` (create it in File Manager first) |
+| `EMAIL_PROVIDER` | `smtp` to send real emails (see below), or `console` for test mode |
+| `EMAIL_FROM` | `HalfPrice BD <no-reply@your-domain>` |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` / `SMTP_USER` / `SMTP_PASS` | from a mailbox you create in cPanel → **Email Accounts** (e.g. `no-reply@your-domain`). Usually host `mail.your-domain`, port `465`, secure `true` |
+| `SMS_PROVIDER` | `console` (test mode: the code is shown on screen) until you have an SMS account, then `bulksmsbd` |
+| `BULKSMSBD_API_KEY` / `BULKSMSBD_SENDER_ID` | from your BulkSMSBD account (only with `SMS_PROVIDER=bulksmsbd`) |
+
+> Test mode warning: with `SMS_PROVIDER=console` anyone can verify any phone number, because the code is shown on screen. Switch to a real SMS gateway before launch.
 
 Click **Create**, then **Restart**. **Don't click "Run NPM Install".**
 
@@ -70,7 +78,13 @@ Click **Create**, then **Restart**. **Don't click "Run NPM Install".**
 4. Wait 1 minute (or log out and back in). The **Admin** link appears in your account menu.
 
 ## Updating later
-When a new phase is ready, upload the new zip over the old files, run any new `database/*.sql` files it includes, then click **Restart** in Setup Node.js App.
+When a new phase is ready, upload the new zip over the old files, run any new `database/upgrade-*.sql` files it includes, then click **Restart** in Setup Node.js App.
+
+### Upgrading from Phase 1 to Phase 2
+1. phpPgAdmin → your database → **SQL**: paste and run `database/upgrade-phase2.sql` (only once). **Don't** run 01/02 again.
+2. Create the uploads folder (e.g. `/home/cpuser/halfprice-uploads`) and add the new environment variables from Step 4 (`UPLOAD_DIR`, email and SMS).
+3. Upload the new zip over the old files → **Extract** → overwrite all.
+4. Setup Node.js App → **Restart**.
 
 ## Troubleshooting
 - **"node_modules folder must not exist" / cPanel won't create the app:** some CloudLinux servers manage `node_modules` themselves. Tell Claude. A variant of the package for that setup is easy to make.

@@ -10,6 +10,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { PanelItem } from "@/config/panels";
 import { useStoredValue } from "@/hooks/use-stored-value";
+import { ACCENTS } from "@/components/ui/icon-tile";
 
 const MODES = ["selling", "buying"] as const;
 
@@ -40,7 +41,7 @@ export function PanelNav(props: Props) {
   return (
     <div className="space-y-3">
       {props.variant === "user" && (
-        <div className="glass grid grid-cols-2 gap-1 rounded-full! p-1" role="tablist">
+        <div className="grid grid-cols-2 gap-1 rounded-full border border-border bg-surface p-1 shadow-[var(--shadow-soft)]" role="tablist">
           {(["buying", "selling"] as const).map((m) => (
             <button
               key={m}
@@ -49,7 +50,7 @@ export function PanelNav(props: Props) {
               onClick={() => setMode(m)}
               className={cn(
                 "rounded-full py-2.5 font-display text-sm font-bold transition",
-                mode === m ? "bg-primary text-primary-foreground shadow" : "text-muted hover:text-foreground",
+                mode === m ? (m === "selling" ? "bg-brand text-white" : "bg-sky text-white") : "text-muted hover:text-foreground",
               )}
             >
               {t(m)}
@@ -58,7 +59,7 @@ export function PanelNav(props: Props) {
         </div>
       )}
       <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-col md:overflow-visible md:px-0">
-        {items.map((item) => {
+        {items.map((item, idx) => {
           const Icon = ICONS[item.icon] ?? LayoutDashboard;
           const active = isActive(item.href);
           return (
@@ -67,10 +68,10 @@ export function PanelNav(props: Props) {
               href={item.href}
               className={cn(
                 "flex shrink-0 items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-medium whitespace-nowrap transition",
-                active ? "bg-surface-strong text-foreground" : "text-muted hover:bg-surface hover:text-foreground",
+                active ? "bg-surface text-foreground shadow-[var(--shadow-soft)] ring-1 ring-border" : "text-muted hover:bg-foreground/5 hover:text-foreground",
               )}
             >
-              <Icon className={cn("size-4", active && "text-tier-50 light:text-foreground")} />
+              <Icon className="size-4" style={{ color: ACCENTS[idx % ACCENTS.length] }} />
               {t(item.key as never)}
             </Link>
           );

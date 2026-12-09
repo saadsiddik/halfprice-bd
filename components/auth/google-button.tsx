@@ -10,7 +10,7 @@ export function GoogleButton({ label, orLabel, callbackUrl }: { label: string; o
           await signIn("google", { redirectTo: callbackUrl });
         }}
       >
-        <Button variant="glass" className="w-full" size="lg">{label}</Button>
+        <Button variant="outline" className="w-full" size="lg">{label}</Button>
       </form>
       <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wider text-muted">
         <span className="h-px flex-1 bg-border" /> {orLabel} <span className="h-px flex-1 bg-border" />

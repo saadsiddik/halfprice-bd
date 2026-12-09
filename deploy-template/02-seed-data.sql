@@ -116,10 +116,10 @@ INSERT INTO public."CategoryAttribute" (id, "categoryId", name, "nameBn", key, t
 
 -- Data for Name: DiscountTier; Type: TABLE DATA; Schema: public; Owner: -
 
-INSERT INTO public."DiscountTier" (id, percent, label, "labelBn", color, active, "createdAt", "updatedAt") VALUES (1, 50, '50% OFF', '৫০% ছাড়', '#C6FF3D', true, '2026-12-09 02:56:37.367', '2026-12-09 02:56:43.034');
-INSERT INTO public."DiscountTier" (id, percent, label, "labelBn", color, active, "createdAt", "updatedAt") VALUES (2, 60, '60% OFF', '৬০% ছাড়', '#2EF2FF', true, '2026-12-09 02:56:37.389', '2026-12-09 02:56:43.055');
-INSERT INTO public."DiscountTier" (id, percent, label, "labelBn", color, active, "createdAt", "updatedAt") VALUES (3, 70, '70% OFF', '৭০% ছাড়', '#FF2E93', true, '2026-12-09 02:56:37.391', '2026-12-09 02:56:43.057');
-INSERT INTO public."DiscountTier" (id, percent, label, "labelBn", color, active, "createdAt", "updatedAt") VALUES (4, 80, '80% OFF', '৮০% ছাড়', '#FF7A1A', true, '2026-12-09 02:56:37.392', '2026-12-09 02:56:43.059');
+INSERT INTO public."DiscountTier" (id, percent, label, "labelBn", name, "nameBn", color, active, "createdAt", "updatedAt") VALUES (1, 50, '50% OFF', '৫০% ছাড়', 'Half Price', 'অর্ধেক দাম', '#12A150', true, '2026-12-09 02:56:37.367', '2026-12-09 02:56:43.034');
+INSERT INTO public."DiscountTier" (id, percent, label, "labelBn", name, "nameBn", color, active, "createdAt", "updatedAt") VALUES (2, 60, '60% OFF', '৬০% ছাড়', 'Super Saver', 'সুপার সেভার', '#2F6BFF', true, '2026-12-09 02:56:37.389', '2026-12-09 02:56:43.055');
+INSERT INTO public."DiscountTier" (id, percent, label, "labelBn", name, "nameBn", color, active, "createdAt", "updatedAt") VALUES (3, 70, '70% OFF', '৭০% ছাড়', 'Mega Deal', 'মেগা ডিল', '#E0337E', true, '2026-12-09 02:56:37.391', '2026-12-09 02:56:43.057');
+INSERT INTO public."DiscountTier" (id, percent, label, "labelBn", name, "nameBn", color, active, "createdAt", "updatedAt") VALUES (4, 80, '80% OFF', '৮০% ছাড়', 'Steal Deal', 'জলের দামে', '#F26A00', true, '2026-12-09 02:56:37.392', '2026-12-09 02:56:43.059');
 
 
 -- Data for Name: ScoreRule; Type: TABLE DATA; Schema: public; Owner: -

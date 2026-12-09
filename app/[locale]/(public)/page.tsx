@@ -1,11 +1,14 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ArrowRight, BadgeCheck, Calculator, ShieldCheck, Tag } from "lucide-react";
+import {
+  ArrowRight, ArrowDownRight, BadgeCheck, Calculator, Footprints, HandCoins, ShieldCheck, Smartphone, Sofa, Tag, Truck,
+} from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { buttonVariants } from "@/components/ui/button";
-import { TierSticker } from "@/components/ui/tier-sticker";
+import { TierTag } from "@/components/ui/tier-tag";
+import { IconTile, ACCENTS } from "@/components/ui/icon-tile";
 import { CategoryIcon } from "@/components/catalog/category-icon";
 import { getCategoryTree, getTiers } from "@/lib/data/catalog";
-import { formatNumber } from "@/lib/utils";
+import { formatNumber, formatPrice } from "@/lib/utils";
 
 export const revalidate = 300;
 
@@ -13,112 +16,189 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("home");
-  const tt = await getTranslations("tiers");
   const [tiers, categories] = await Promise.all([getTiers(), getCategoryTree()]);
+  const tierColor = (p: number) => tiers.find((x) => x.percent === p)?.color ?? "#12A150";
+
+  // Illustration only — shows how a verified price drop looks.
+  const examples = [
+    { icon: Smartphone, color: "#2F6BFF", title: t("exPhone"), was: 42000, now: 16800, tier: 60, rot: -6, pos: "left-0 top-0 z-10" },
+    { icon: Footprints, color: "#E0337E", title: t("exShoes"), was: 6500, now: 1950, tier: 70, rot: 4, pos: "right-0 top-[124px] z-20 sm:top-[136px]" },
+    { icon: Sofa, color: "#F26A00", title: t("exSofa"), was: 55000, now: 27500, tier: 50, rot: -2, pos: "left-3 bottom-0 z-30 sm:left-10" },
+  ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4">
-      {/* HERO — static poster; the R3F "Discount Orbs" scene replaces the orb row in Phase 4 */}
-      <section className="relative grid items-center gap-10 py-12 md:grid-cols-[1.1fr_1fr] md:py-20">
-        <div className="animate-drop-in">
-          <span className="glass inline-flex items-center gap-2 rounded-full! px-3 py-1.5 text-xs font-semibold">
-            <BadgeCheck className="size-4 text-tier-50 light:text-foreground" /> {t("badge")}
-          </span>
-          <h1 className="mt-5 font-display text-5xl leading-[0.95] font-black tracking-tight sm:text-7xl">
-            {t("title")}
-            <br />
-            <span className="bg-gradient-to-r from-tier-50 via-tier-60 to-tier-70 bg-clip-text text-transparent">{t("titleAccent")}</span>
-          </h1>
-          <p className="mt-5 max-w-lg text-lg text-muted">{t("subtitle")}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/categories" className={buttonVariants({ size: "lg" })}>
-              {t("browse")} <ArrowRight />
-            </Link>
-            <Link href="/dashboard/listings/new" className={buttonVariants({ size: "lg", variant: "glass" })}>
-              {t("post")}
-            </Link>
+    <div>
+      {/* ---------------------------------------------------------------- HERO */}
+      <section className="relative overflow-hidden border-b border-border">
+        <div className="bg-dots absolute inset-0 opacity-60" aria-hidden />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-12 md:grid-cols-[1.05fr_1fr] md:py-20">
+          <div className="animate-drop-in">
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface py-1.5 pl-1.5 pr-4 text-sm font-semibold shadow-[var(--shadow-soft)]">
+              <span className="grid size-6 place-items-center rounded-full bg-leaf text-white"><BadgeCheck className="size-4" /></span>
+              {t("badge")}
+            </span>
+            <h1 className="mt-6 font-display text-[3.4rem] font-extrabold leading-[0.95] tracking-tight sm:text-7xl lg:text-8xl">
+              {t("title")}
+              <br />
+              <span className="text-brand">{t("titleAccentA")}</span> <span className="scribble">{t("titleAccentB")}</span>
+            </h1>
+            <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">{t("subtitle")}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/categories" className={buttonVariants({ size: "lg" })}>
+                {t("browse")} <ArrowRight />
+              </Link>
+              <Link href="/dashboard/listings/new" className={buttonVariants({ size: "lg", variant: "outline" })}>
+                <Tag className="text-brand" /> {t("post")}
+              </Link>
+            </div>
+            <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold">
+              {[
+                { icon: ShieldCheck, color: "#12A150", text: t("trust1") },
+                { icon: HandCoins, color: "#F26A00", text: t("trust2") },
+                { icon: Truck, color: "#2F6BFF", text: t("trust3") },
+              ].map((x) => (
+                <li key={x.text} className="flex items-center gap-2">
+                  <IconTile color={x.color} className="size-8 rounded-[10px]"><x.icon className="size-4" /></IconTile>
+                  {x.text}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Deal-card collage */}
+          <div className="relative mx-auto h-[420px] w-full max-w-[460px] sm:h-[460px]" aria-hidden>
+            <div className="absolute left-1/2 top-1/2 size-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sun/30" />
+            <div className="absolute right-6 top-10 size-16 rounded-2xl bg-sky/15 rotate-12" />
+            <div className="absolute bottom-10 right-4 size-10 rounded-full border-4 border-berry/30" />
+            {examples.map((ex, i) => (
+              <div
+                key={ex.title}
+                className={`card absolute w-[220px] p-4 animate-float sm:w-[250px] ${ex.pos}`}
+                style={{ ["--r" as string]: `${ex.rot}deg`, transform: `rotate(${ex.rot}deg)`, animationDelay: `${i * 0.9}s`, boxShadow: "var(--shadow-lift)" }}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <IconTile color={ex.color} className="size-14 rounded-2xl"><ex.icon className="size-7" /></IconTile>
+                  <TierTag percent={ex.tier} color={tierColor(ex.tier)} locale={locale} size="sm" verified />
+                </div>
+                <p className="mt-3 font-semibold">{ex.title}</p>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-display text-2xl font-extrabold">{formatPrice(ex.now, locale)}</span>
+                  <span className="text-sm text-muted line-through decoration-brand decoration-2">{formatPrice(ex.was, locale)}</span>
+                </div>
+              </div>
+            ))}
+            <span className="absolute right-0 bottom-28 z-40 sm:right-auto sm:-left-6 sm:bottom-[150px] inline-flex items-center gap-1 rounded-full bg-foreground px-3 py-1.5 text-xs font-bold text-white shadow-[0_3px_0_#000]">
+              <ArrowDownRight className="size-4 text-sun" /> {t("priceDropped")}
+            </span>
           </div>
         </div>
-
-        <div className="relative grid grid-cols-2 gap-4 sm:gap-6" aria-hidden>
-          {tiers.map((tier, i) => (
-            <div
-              key={tier.percent}
-              className="glass grid aspect-square place-items-center rounded-full! animate-drop-in"
-              style={{
-                animationDelay: `${120 + i * 110}ms`,
-                boxShadow: `inset 0 0 60px -10px ${tier.color}55, 0 30px 60px -30px ${tier.color}`,
-                transform: `translateY(${i % 2 ? 24 : 0}px)`,
-              }}
-            >
-              <span className="font-display text-4xl font-black sm:text-5xl" style={{ color: tier.color }}>
-                {formatNumber(tier.percent, locale)}%
-              </span>
-            </div>
-          ))}
-        </div>
       </section>
 
-      {/* TIER FILTER BAR */}
-      <section className="py-6">
-        <h2 className="font-display text-xl font-bold">{t("tiersTitle")}</h2>
-        <div className="mt-4 flex gap-3 overflow-x-auto pb-3">
-          {tiers.map((tier) => (
-            <Link
-              key={tier.percent}
-              href={`/deals/${tier.percent}`}
-              className="glass group flex shrink-0 items-center gap-3 px-5 py-4 transition hover:-translate-y-1"
-              style={{ boxShadow: `0 16px 40px -24px ${tier.color}` }}
-            >
-              <TierSticker color={tier.color}>{tt("off", { percent: formatNumber(tier.percent, locale) })}</TierSticker>
-              <ArrowRight className="size-4 text-muted transition group-hover:translate-x-1" />
-            </Link>
-          ))}
-        </div>
-        <p className="mt-2 text-sm text-muted">{t("comingSoon")}</p>
-      </section>
-
-      {/* CATEGORIES */}
-      <section className="py-10">
-        <h2 className="font-display text-xl font-bold">{t("categoriesTitle")}</h2>
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
-          {categories.map((c, i) => (
-            <Link
-              key={c.id}
-              href={`/category/${c.slug}`}
-              className="glass group flex flex-col items-center gap-3 p-5 text-center transition duration-300 hover:-translate-y-1 hover:bg-surface-strong"
-            >
-              <span
-                className="grid size-14 place-items-center rounded-2xl transition duration-500 group-hover:rotate-[-8deg] group-hover:scale-110"
-                style={{ background: `var(--tier-${[50, 60, 70, 80][i % 4]})`, color: "#0B0B14" }}
+      <div className="mx-auto max-w-7xl px-4">
+        {/* ---------------------------------------------------------------- TIERS */}
+        <section className="py-14">
+          <SectionTitle kicker={t("tiersKicker")} title={t("tiersTitle")} />
+          <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {tiers.map((tier) => (
+              <Link
+                key={tier.percent}
+                href={`/deals/${tier.percent}`}
+                className="group card card-hover flex overflow-hidden p-0"
               >
-                <CategoryIcon name={c.icon} className="size-7" />
-              </span>
-              <span className="text-sm leading-tight font-semibold">{locale === "bn" ? c.nameBn : c.name}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+                {/* coloured stub */}
+                <div className="relative flex w-24 shrink-0 flex-col items-center justify-center py-6 text-white" style={{ background: tier.color }}>
+                  <span className="font-display text-[2.6rem] font-extrabold leading-none tracking-tight">{formatNumber(tier.percent, locale)}</span>
+                  <span className="mt-1 font-display text-xs font-bold uppercase tracking-[0.18em]">% {locale === "bn" ? "ছাড়" : "OFF"}</span>
+                  {/* perforation */}
+                  <span className="absolute -right-2.5 -top-2.5 size-5 rounded-full bg-background" />
+                  <span className="absolute -bottom-2.5 -right-2.5 size-5 rounded-full bg-background" />
+                </div>
+                <div className="flex flex-1 items-center gap-3 border-l-2 border-dashed border-border-strong p-4">
+                  <div className="flex-1">
+                    <p className="whitespace-nowrap font-display text-lg font-bold">{locale === "bn" ? tier.nameBn ?? tier.name : tier.name}</p>
+                    <p className="text-sm text-muted">{t("tierDesc", { percent: formatNumber(tier.percent, locale) })}</p>
+                  </div>
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full lg:hidden xl:grid border border-border-strong transition group-hover:border-transparent group-hover:text-white" style={{ ["--c" as string]: tier.color }}>
+                    <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
 
-      {/* HOW IT WORKS */}
-      <section className="py-10">
-        <h2 className="font-display text-xl font-bold">{t("howTitle")}</h2>
-        <ol className="mt-5 grid gap-4 md:grid-cols-3">
-          {[
-            { icon: Tag, text: t("how1") },
-            { icon: Calculator, text: t("how2") },
-            { icon: ShieldCheck, text: t("how3") },
-          ].map((s, i) => (
-            <li key={i} className="glass flex items-start gap-4 p-6">
-              <span className="font-display text-3xl font-black text-muted/60">{formatNumber(i + 1, locale)}</span>
+        {/* ---------------------------------------------------------------- CATEGORIES */}
+        <section className="py-8">
+          <div className="flex items-end justify-between gap-4">
+            <SectionTitle kicker={t("categoriesKicker")} title={t("categoriesTitle")} />
+            <Link href="/categories" className={buttonVariants({ variant: "link", className: "hidden sm:inline-flex" })}>{t("seeAll")}</Link>
+          </div>
+          <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+            {categories.map((c, i) => (
+              <Link
+                key={c.id}
+                href={`/category/${c.slug}`}
+                className="group card card-hover flex flex-col items-center gap-3 px-3 py-5 text-center"
+              >
+                <IconTile color={ACCENTS[i % ACCENTS.length]} className="size-14 rounded-2xl transition duration-300 group-hover:-rotate-6 group-hover:scale-110">
+                  <CategoryIcon name={c.icon} className="size-7" />
+                </IconTile>
+                <span className="text-sm font-semibold leading-tight">{locale === "bn" ? c.nameBn : c.name}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* ---------------------------------------------------------------- HOW IT WORKS */}
+        <section className="py-14">
+          <SectionTitle kicker={t("howKicker")} title={t("howTitle")} />
+          <ol className="relative mt-8 grid gap-5 md:grid-cols-3">
+            <span className="absolute left-[16%] right-[16%] top-8 hidden border-t-2 border-dashed border-border-strong md:block" aria-hidden />
+            {[
+              { icon: Tag, color: "#FF5A3C", title: t("how1Title"), text: t("how1") },
+              { icon: Calculator, color: "#2F6BFF", title: t("how2Title"), text: t("how2") },
+              { icon: ShieldCheck, color: "#12A150", title: t("how3Title"), text: t("how3") },
+            ].map((s, i) => (
+              <li key={i} className="relative flex flex-col items-center text-center">
+                <span className="relative grid size-16 place-items-center rounded-2xl text-white shadow-[3px_3px_0_var(--foreground)]" style={{ background: s.color }}>
+                  <s.icon className="size-7" />
+                  <span className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-surface font-display text-xs font-bold text-foreground ring-2 ring-foreground">
+                    {formatNumber(i + 1, locale)}
+                  </span>
+                </span>
+                <h3 className="mt-4 font-display text-lg font-bold">{s.title}</h3>
+                <p className="mt-1 max-w-xs text-sm text-muted">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* ---------------------------------------------------------------- SELL CTA */}
+        <section className="pb-6">
+          <div className="relative overflow-hidden rounded-[28px] bg-sun px-6 py-10 sm:px-12">
+            <div className="absolute -right-10 -top-10 size-48 rounded-full bg-white/30" aria-hidden />
+            <div className="absolute -bottom-16 right-32 size-40 rounded-full border-[14px] border-white/30" aria-hidden />
+            <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
               <div>
-                <s.icon className="mb-2 size-5 text-tier-60 light:text-foreground" />
-                <p className="text-sm">{s.text}</p>
+                <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{t("ctaTitle")}</h2>
+                <p className="mt-2 max-w-xl text-foreground/75">{t("ctaText")}</p>
               </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+              <Link href="/dashboard/listings/new" className={buttonVariants({ variant: "ink", size: "lg" })}>
+                {t("post")} <ArrowRight />
+              </Link>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
+  return (
+    <div>
+      <p className="font-display text-sm font-bold uppercase tracking-[0.16em] text-brand">{kicker}</p>
+      <h2 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
     </div>
   );
 }

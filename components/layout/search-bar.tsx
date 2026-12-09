@@ -7,8 +7,8 @@ export async function SearchBar({ className }: { className?: string }) {
   const locale = await getLocale();
   return (
     <form action={locale === "bn" ? "/bn/search" : "/search"} role="search" className={className}>
-      <label className="glass flex h-11 items-center gap-2 rounded-full! px-4 focus-within:ring-2 focus-within:ring-ring/40">
-        <Search className="size-4 shrink-0 text-muted" />
+      <label className="flex h-11 items-center gap-2 rounded-full border border-border-strong bg-background px-4 transition focus-within:border-foreground focus-within:bg-surface focus-within:ring-4 focus-within:ring-brand/15">
+        <Search className="size-4 shrink-0 text-brand" strokeWidth={2.5} />
         <input
           name="q"
           type="search"

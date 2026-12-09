@@ -24,9 +24,9 @@ export default async function ModeratorHome() {
       <PanelHeading title={t("reviewQueue")} subtitle={t("placeholder")} />
       <div className="grid gap-4 sm:grid-cols-3">
         {counters.map((c) => (
-          <div key={c.label} className="glass p-6" style={{ boxShadow: `inset 0 -3px 0 ${c.color}` }}>
+          <div key={c.label} className="card p-6" style={{ boxShadow: `inset 0 -3px 0 ${c.color}` }}>
             <p className="text-sm text-muted">{c.label}</p>
-            <p className="mt-2 font-display text-4xl font-black">{formatNumber(c.value, locale)}</p>
+            <p className="mt-2 font-display text-4xl font-extrabold">{formatNumber(c.value, locale)}</p>
           </div>
         ))}
       </div>

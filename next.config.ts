@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  experimental: {
+    // Photo uploads are max 5 MB (checked again on the server).
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },

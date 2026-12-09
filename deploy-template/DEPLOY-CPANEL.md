@@ -86,6 +86,15 @@ When a new phase is ready, upload the new zip over the old files, run any new `d
 3. Upload the new zip over the old files → **Extract** → overwrite all.
 4. Setup Node.js App → **Restart**.
 
+### Upgrading from Phase 2 to Phase 3
+1. phpPgAdmin → your database → **SQL**: paste and run `database/upgrade-phase3.sql` (only once).
+   Still on Phase 1? Run `upgrade-phase2.sql` first, then `upgrade-phase3.sql`.
+2. Upload the new zip over the old files → **Extract** → overwrite all.
+3. Setup Node.js App → **Restart**.
+
+No new environment variables in Phase 3. Listing photos go into the same `UPLOAD_DIR` folder.
+Deals that pass their end date are hidden automatically. No cron job needed.
+
 ## Troubleshooting
 - **"node_modules folder must not exist" / cPanel won't create the app:** some CloudLinux servers manage `node_modules` themselves. Tell Claude. A variant of the package for that setup is easy to make.
 - **"Incomplete response" / 503:** open the app's log in Setup Node.js App (or `stderr.log` in the app folder) and send the last lines to Claude.

@@ -190,7 +190,8 @@ model Listing {
   approvedTierId        Int?
   approvedTier          DiscountTier? @relation("ApprovedTier", fields: [approvedTierId], references: [id])
   verifiedOriginalPrice Int?
-  proofUrl              String?
+  proofUrl              String?       // link to the original price (shop page)
+  proofKey              String?       // private receipt photo, e.g. "proofs/ab12.webp"
   stock                 Int
   dealEndsAt            DateTime?
   division              String
@@ -200,7 +201,11 @@ model Listing {
   deliveryOutsideDhaka  Int
   allowCod              Boolean
   allowAdvance          Boolean
+  deliveryOptions       String[]      @default([]) // seller | courier | pickup
   status                ListingStatus @default(PENDING)
+  submittedAt           DateTime?     // last time it entered the review queue
+  approvedAt            DateTime?
+  moderatorNote         String?       // latest message from the moderator to the seller
   views                 Int           @default(0)
   images                ListingImage[]
   attributes            ListingAttributeValue[]
@@ -218,6 +223,7 @@ model Listing {
   @@index([createdAt])
   @@index([district])
   @@index([sellerId])
+  @@index([status, submittedAt])
 }
 
 model ListingImage {
@@ -249,6 +255,8 @@ model ModerationAction {
   action      String   // approve | approve_new_tier | request_changes | reject | remove
   oldTierId   Int?
   newTierId   Int?
+  oldOriginalPrice Int?
+  newOriginalPrice Int?
   reason      String?
   createdAt   DateTime @default(now())
 

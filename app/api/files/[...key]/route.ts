@@ -7,13 +7,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ key: st
   if (!isValidKey(key)) return new Response("Not found", { status: 404 });
 
   if (isPrivateKey(key)) {
-    // ID documents: only the owner or an admin may view.
     const session = await auth();
     const user = session?.user;
     if (!user) return new Response("Unauthorized", { status: 401 });
-    if (user.role !== "ADMIN") {
+    if (key.startsWith("id-docs/") && user.role !== "ADMIN") {
+      // ID documents: only the owner or an admin.
       const owner = await prisma.user.findFirst({ where: { id: user.id, idDocKey: key }, select: { id: true } });
       if (!owner) return new Response("Forbidden", { status: 403 });
+    }
+    if (key.startsWith("proofs/") && user.role === "USER") {
+      // Price receipts: the seller who uploaded it, plus moderators and admins.
+      const own = await prisma.listing.findFirst({ where: { sellerId: user.id, proofKey: key }, select: { id: true } });
+      if (!own) return new Response("Forbidden", { status: 403 });
     }
   }
 

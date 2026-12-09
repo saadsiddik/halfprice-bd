@@ -54,7 +54,7 @@ export async function getScoreBreakdown(userId: string) {
       include: {
         _count: {
           select: {
-            listings: { where: { approvedTierId: { not: null } } },
+            listings: { where: { approvedAt: { not: null } } }, // ever approved (stays done if a later edit sends it back to review)
             ordersAsSeller: { where: { status: "COMPLETED" } },
           },
         },

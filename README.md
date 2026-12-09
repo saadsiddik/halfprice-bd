@@ -2,7 +2,7 @@
 
 A marketplace for Bangladesh where every deal is 50% off or more and a moderator verifies it before it goes live. The full spec is in [`SPEC.md`](./SPEC.md). The brand name is a placeholder kept in [`config/site.ts`](./config/site.ts).
 
-**Status: Phase 2 (Profiles & Profile Score) done.** Phases 3–6 come next, one at a time.
+**Status: Phase 3 (Listings & moderation) done.** Phases 4–6 come next, one at a time.
 
 ## Stack
 
@@ -49,6 +49,8 @@ app/[locale]/dashboard    user panel (Buying / Selling toggle)
 app/[locale]/moderator    moderator panel
 app/[locale]/admin        admin panel
 app/actions/auth.ts       register / login / logout server actions
+app/actions/listing.ts    listing wizard save, uploads, pause / resume / delete
+app/actions/moderation.ts approve, approve with new tier, request changes, reject, remove
 app/actions/profile.ts    profile edit, avatar, OTP, email verify, Facebook, ID doc, password
 app/api/files/[...key]    serves uploads (ID documents: owner + admin only)
 auth.ts, auth.config.ts   Auth.js (credentials: phone or email + password; Google if keys set)
@@ -56,6 +58,10 @@ proxy.ts                  role guard + locale routing (Next 16 renamed middlewar
 lib/roles.ts              which role can open which area
 lib/session.ts            requireRole() / requireUser() for layouts and actions
 lib/score.ts              Profile Score maths + seller badge (server only)
+lib/discount.ts           discount maths + tier lock (shared by client and server)
+lib/listings.ts           listing statuses, slug, expiry sweep
+lib/notify.ts             in-app + SMS + email notifications
+lib/audit.ts              audit log writer (every staff action)
 lib/otp.ts                hashed phone OTP + email tokens, rate limited
 lib/storage.ts            image uploads → WebP, EXIF/GPS stripped (local disk, UPLOAD_DIR)
 lib/sms, lib/email        providers: console (test mode) / BulkSMSBD / SMTP / Resend
@@ -76,6 +82,9 @@ prisma/seed.ts            seed
 ## Notes
 
 - **Design: "Paper & Ink"**, light only. Warm white background, coral brand colour, coloured icon tiles, pressable buttons, ticket-shaped discount tags. Tier names: 50 Half Price · 60 Super Saver · 70 Mega Deal · 80 Steal Deal.
+- **Discount maths uses integers**: `floor((original - offer) * 100 / original)`. The spec's formula, `floor((original - offer) / original * 100)`, gets 117 price pairs under ৳3,000 wrong because of floating point (e.g. ৳100 → ৳42 gives 57% instead of 58%).
+- **Listing rules**: the server re-checks everything. Below 50% is refused, a tier above the real discount is refused, photos must be uploaded by the same user (signed keys), and editing the title, prices, tier or photos of a live deal sends it back to review.
+- **Moderators** never see or review their own listings. Every decision is stored in `ModerationAction` and `AuditLog`, and the seller gets an in-app notification plus SMS and email.
 - **SMS and email run in test mode** (`console`) until a gateway is set in `.env`. In test mode the code or link is shown on screen.
 - **The 3D score ring** loads only on devices with WebGL and 4 GB+ RAM that don't prefer reduced motion. Everyone else gets a flat SVG ring. A WebGL error also falls back to the SVG ring.
 

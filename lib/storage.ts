@@ -9,7 +9,7 @@ import sharp from "sharp";
  * Swap for Cloudflare R2 / Cloudinary later behind the same functions.
  *
  * Keys look like "avatars/ab12cd34.webp". Public folders are served by /api/files/<key>;
- * private folders (ID documents) only to their owner and admins.
+ * private folders (ID documents, price receipts) only to their owner and staff.
  */
 export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(/*turbopackIgnore: true*/ process.cwd(), "uploads");
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
@@ -17,10 +17,12 @@ export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const FOLDERS = {
   avatars: { private: false, width: 512, height: 512, fit: "cover" as const },
   "id-docs": { private: true, width: 2000, height: 2000, fit: "inside" as const },
+  listings: { private: false, width: 1600, height: 1600, fit: "inside" as const },
+  proofs: { private: true, width: 2000, height: 2000, fit: "inside" as const },
 };
 export type Folder = keyof typeof FOLDERS;
 
-const KEY_RE = /^(avatars|id-docs)\/[a-f0-9]{24}\.webp$/;
+const KEY_RE = /^(avatars|id-docs|listings|proofs)\/[a-f0-9]{24}\.webp$/;
 export const isValidKey = (key: string) => KEY_RE.test(key);
 export const isPrivateKey = (key: string) => FOLDERS[key.split("/")[0] as Folder]?.private ?? true;
 export const publicUrl = (key: string) => `/api/files/${key}`;

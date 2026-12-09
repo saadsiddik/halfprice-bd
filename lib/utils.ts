@@ -27,3 +27,13 @@ export function formatNumber(n: number, locale: string = "en") {
 export function hoursAgo(hours: number) {
   return new Date(Date.now() - hours * 3600 * 1000);
 }
+
+/** Whole hours since a date (for "12h waiting"). */
+export function hoursSince(date: Date) {
+  return Math.max(0, Math.round((Date.now() - date.getTime()) / 3600_000));
+}
+
+/** Minutes from now to a date (negative = past), for relative time labels. */
+export function minutesFromNow(date: Date) {
+  return Math.round((date.getTime() - Date.now()) / 60000);
+}

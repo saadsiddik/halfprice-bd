@@ -9,6 +9,8 @@ import { ScoreRingSvg } from "@/components/profile/score-ring-svg";
 import { badgeFor } from "@/lib/score";
 import { locationLabel } from "@/config/locations";
 import { formatNumber } from "@/lib/utils";
+import { sweepListings } from "@/lib/listings";
+import { DealCard, dealCardInclude, toDealCard } from "@/components/listing/deal-card";
 
 const RING_COLOR = { new: "#FF5A3C", trusted: "#2F6BFF", verified: "#E3A008" } as const;
 
@@ -45,6 +47,10 @@ export default async function SellerPage({ params }: { params: Promise<{ locale:
     { done: !!seller.idVerifiedAt, icon: IdCard, label: t("idVerified"), color: "#7C4DFF" },
   ].filter((c) => c.done);
   const listingsHidden = seller.status === "SUSPENDED";
+  await sweepListings();
+  const deals = listingsHidden
+    ? []
+    : await prisma.listing.findMany({ where: { sellerId: seller.id, status: "LIVE" }, orderBy: { approvedAt: "desc" }, take: 24, include: dealCardInclude });
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
@@ -98,10 +104,16 @@ export default async function SellerPage({ params }: { params: Promise<{ locale:
 
       <section className="mt-8">
         <h2 className="font-display text-xl font-bold">{t("liveDeals")}</h2>
-        <div className="card mt-4 flex flex-col items-center gap-3 px-6 py-14 text-center">
-          <span className="icon-tile size-16 rounded-3xl" style={{ ["--c" as string]: "#FF5A3C" }}><PackageOpen className="size-8" /></span>
-          <p className="font-semibold">{listingsHidden ? t("listingsHidden") : t("noDeals")}</p>
-        </div>
+        {deals.length > 0 ? (
+          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {deals.map((d) => <DealCard key={d.slug} deal={toDealCard(d)} locale={locale} />)}
+          </div>
+        ) : (
+          <div className="card mt-4 flex flex-col items-center gap-3 px-6 py-14 text-center">
+            <span className="icon-tile size-16 rounded-3xl" style={{ ["--c" as string]: "#FF5A3C" }}><PackageOpen className="size-8" /></span>
+            <p className="font-semibold">{listingsHidden ? t("listingsHidden") : t("noDeals")}</p>
+          </div>
+        )}
       </section>
     </div>
   );

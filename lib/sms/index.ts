@@ -1,4 +1,5 @@
 import "server-only";
+import { conf } from "@/lib/integrations";
 
 /**
  * SMS behind one interface so the gateway can change without touching app code.
@@ -20,8 +21,8 @@ const consoleProvider: SmsProvider = {
 const bulkSmsBd: SmsProvider = {
   name: "bulksmsbd",
   async send(to, message) {
-    const apiKey = process.env.BULKSMSBD_API_KEY;
-    const senderId = process.env.BULKSMSBD_SENDER_ID;
+    const apiKey = conf("BULKSMSBD_API_KEY");
+    const senderId = conf("BULKSMSBD_SENDER_ID");
     if (!apiKey || !senderId) throw new Error("BULKSMSBD_API_KEY / BULKSMSBD_SENDER_ID not set");
     const url = new URL(process.env.BULKSMSBD_URL || "https://bulksmsbd.net/api/smsapi");
     url.search = new URLSearchParams({ api_key: apiKey, type: "text", number: "88" + to, senderid: senderId, message }).toString();
@@ -37,7 +38,7 @@ const bulkSmsBd: SmsProvider = {
 const providers: Record<string, SmsProvider> = { console: consoleProvider, bulksmsbd: bulkSmsBd };
 
 export function getSmsProvider(): SmsProvider {
-  return providers[process.env.SMS_PROVIDER ?? "console"] ?? consoleProvider;
+  return providers[conf("SMS_PROVIDER") || "console"] ?? consoleProvider;
 }
 
 export const isSmsTestMode = () => getSmsProvider().name === "console";

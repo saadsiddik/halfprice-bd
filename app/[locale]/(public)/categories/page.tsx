@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { alternatesFor } from "@/lib/seo";
 import { Link } from "@/i18n/navigation";
 import { CategoryIcon } from "@/components/catalog/category-icon";
 import { IconTile, ACCENTS } from "@/components/ui/icon-tile";
@@ -10,7 +11,7 @@ export const revalidate = 300;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "nav" });
-  return { title: t("categories") };
+  return { title: t("categories"), alternates: alternatesFor(locale, "/categories") };
 }
 
 export default async function CategoriesPage({ params }: { params: Promise<{ locale: string }> }) {

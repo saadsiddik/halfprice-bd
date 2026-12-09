@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
+import { alternatesFor } from "@/lib/seo";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CalendarDays, MapPin, PackageOpen, Phone, Mail, IdCard, Star } from "lucide-react";
 import { FacebookIcon } from "@/components/ui/brand-icons";
 import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/session";
+import { ReportButton } from "@/components/reports/report-button";
 import { Avatar } from "@/components/profile/avatar";
 import { SellerBadge } from "@/components/profile/seller-badge";
 import { ScoreRingSvg } from "@/components/profile/score-ring-svg";
@@ -18,7 +21,7 @@ const RING_COLOR = { new: "#FF5A3C", trusted: "#2F6BFF", verified: "#E3A008" } a
 
 async function getSeller(id: string) {
   return prisma.user.findFirst({
-    where: { id, status: { not: "BANNED" } },
+    where: { id, status: { not: "BANNED" }, deletedAt: null },
     select: {
       id: true, name: true, avatarUrl: true, bio: true, profileScore: true, ratingAvg: true, ratingCount: true,
       division: true, district: true, area: true, createdAt: true, status: true,
@@ -29,9 +32,9 @@ async function getSeller(id: string) {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }) {
-  const { id } = await params;
+  const { id, locale } = await params;
   const s = await getSeller(id);
-  return s ? { title: s.name ?? "Seller", description: s.bio?.slice(0, 150) } : {};
+  return s ? { title: s.name ?? "Seller", description: s.bio?.slice(0, 150), alternates: alternatesFor(locale, `/seller/${id}`) } : {};
 }
 
 export default async function SellerPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
@@ -40,6 +43,7 @@ export default async function SellerPage({ params }: { params: Promise<{ locale:
   const seller = await getSeller(id);
   if (!seller) notFound();
   const t = await getTranslations("seller");
+  const viewer = await getCurrentUser();
   const badge = badgeFor(seller.profileScore);
   const since = new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", { month: "long", year: "numeric" }).format(seller.createdAt);
   const location = locationLabel(seller.division, seller.district, seller.area, locale);
@@ -81,6 +85,7 @@ export default async function SellerPage({ params }: { params: Promise<{ locale:
               {seller.facebookUrl && (
                 <a href={seller.facebookUrl} target="_blank" rel="noopener nofollow" className="inline-flex items-center gap-1.5 hover:text-foreground"><FacebookIcon className="size-4 text-[#1877F2]" /> Facebook</a>
               )}
+              {viewer?.id !== seller.id && <ReportButton userId={seller.id} loginHref={viewer ? undefined : `${locale === "bn" ? "/bn" : ""}/login?callbackUrl=${encodeURIComponent(`/seller/${seller.id}`)}`} />}
             </div>
           </div>
           <div className="relative grid shrink-0 place-items-center self-center">

@@ -61,8 +61,8 @@
   --color-tier-70: var(--tier-70);
   --color-tier-80: var(--tier-80);
 
-  --font-display: "Bricolage Grotesque Variable", "Hind Siliguri", system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans Variable", "Hind Siliguri", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "HP Taka", "Hind Siliguri", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", "HP Taka", "Hind Siliguri", system-ui, sans-serif;
   --font-bangla: "Hind Siliguri", "Plus Jakarta Sans Variable", system-ui, sans-serif;
 
   --radius-card: 22px;
@@ -76,14 +76,23 @@
   --animate-float: float 6s ease-in-out infinite;
 
   @keyframes drop-in {
-    0% { opacity: 0; transform: translateY(-18px); }
-    100% { opacity: 1; transform: translateY(0); }
+    /* no opacity fade: a hidden hero would delay Largest Contentful Paint */
+    0% { transform: translateY(-18px); }
+    100% { transform: translateY(0); }
   }
   @keyframes float {
     0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
     50% { transform: translateY(-8px) rotate(var(--r, 0deg)); }
   }
 }
+
+/* Just the taka sign (৳, 1 KB): English pages show prices everywhere and would otherwise download the full Bangla font in three weights. */
+@font-face { font-family: "HP Taka"; src: url("./fonts/taka-400.woff2") format("woff2"); font-weight: 100 549; font-display: swap; unicode-range: U+09F3; }
+@font-face { font-family: "HP Taka"; src: url("./fonts/taka-700.woff2") format("woff2"); font-weight: 550 900; font-display: swap; unicode-range: U+09F3; }
+
+/* Hind Siliguri, Bangla letters only (Latin text uses Plus Jakarta). Self-hosted so Bangla pages can preload it. */
+@font-face { font-family: "Hind Siliguri"; src: url("/fonts/hind-bn-400.woff2") format("woff2"); font-weight: 100 549; font-display: swap; unicode-range: U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1; }
+@font-face { font-family: "Hind Siliguri"; src: url("/fonts/hind-bn-700.woff2") format("woff2"); font-weight: 550 900; font-display: swap; unicode-range: U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1; }
 
 @layer base {
   * { border-color: var(--border); }
@@ -228,3 +237,13 @@
 }
 :root { --header-h: 121px; }
 @media (min-width: 768px) { :root { --header-h: 65px; } }
+
+/* flash-sale countdown: each number rolls in like the next face of a cube */
+.cube-wrap { perspective: 300px; }
+.cube-face {
+  display: grid; place-items: center; min-width: 3rem; height: 3rem; padding: 0 .4rem; border-radius: .8rem;
+  background: #fff; color: var(--foreground); box-shadow: 0 3px 0 rgba(0,0,0,.18);
+  transform-origin: 50% 50% -1.5rem; animation: cube-roll .45s cubic-bezier(.3,1.4,.5,1);
+}
+@keyframes cube-roll { from { transform: rotateX(-90deg); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .cube-face { animation: none; } }

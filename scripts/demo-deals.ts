@@ -18,11 +18,13 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: proc
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
 const DEMO_DOMAIN = "@demo.halfprice.local";
 
+// `score` must match the steps the seller really has (the admin can recalculate everyone at any time):
+// name, phone, email, location, first approved listing = 50%; + bio 10%; + Facebook 10%; + ID 10%.
 const SELLERS = [
-  { name: "Gadget Ghor", district: "Dhaka", division: "Dhaka", score: 92 },
-  { name: "Chittagong Outlet", district: "Chattogram", division: "Chattogram", score: 85 },
-  { name: "Rahim Traders", district: "Sylhet", division: "Sylhet", score: 64 },
-  { name: "Nusrat's Closet", district: "Dhaka", division: "Dhaka", score: 41 },
+  { name: "Gadget Ghor", district: "Dhaka", division: "Dhaka", score: 80, bio: "Official gadgets, sealed boxes, warranty cards.", facebook: true, id: true },
+  { name: "Chittagong Outlet", district: "Chattogram", division: "Chattogram", score: 80, bio: "Brand overstock and display units from Chattogram.", facebook: true, id: true },
+  { name: "Rahim Traders", district: "Sylhet", division: "Sylhet", score: 60, bio: "Home and kitchen goods at clearance prices.", facebook: false, id: false },
+  { name: "Nusrat's Closet", district: "Dhaka", division: "Dhaka", score: 50, bio: null, facebook: false, id: false },
 ];
 
 // title, leaf category, brand, original price, offer price, condition, seller index, attributes (key → value), views
@@ -107,7 +109,8 @@ async function main() {
       data: {
         name: s.name, email: `seller${i + 1}${DEMO_DOMAIN}`, passwordHash: hash, phone: `+88017000000${i + 1}`,
         phoneVerifiedAt: new Date(), emailVerifiedAt: new Date(), division: s.division, district: s.district, area: "Demo area",
-        profileScore: s.score, ratingAvg: 4 + (i % 2) * 0.6, ratingCount: 12 + i * 7, idVerifiedAt: s.score >= 80 ? new Date() : null,
+        profileScore: s.score, ratingAvg: 4 + (i % 2) * 0.6, ratingCount: 12 + i * 7, bio: s.bio,
+        facebookStepDone: s.facebook, facebookUrl: s.facebook ? "https://facebook.com/halfprice.demo" : null, idVerifiedAt: s.id ? new Date() : null,
       },
     }));
   }

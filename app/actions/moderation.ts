@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { runSavedSearchAlerts } from "@/lib/saved-searches";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { audit } from "@/lib/audit";
@@ -45,6 +47,8 @@ function done(listingId: string, sellerId: string) {
   revalidatePath(`/[locale]/seller/${sellerId}`, "page");
   revalidatePath("/[locale]/listing/[slug]", "page");
   void listingId;
+  // a newly live deal may match people's saved searches: check once the response is sent
+  after(() => runSavedSearchAlerts(true).catch((e) => console.error("saved-search alerts", e)));
 }
 
 /** Next pending listing in queue order, for the "N" shortcut and auto-advance. */

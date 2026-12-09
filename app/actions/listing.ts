@@ -108,7 +108,8 @@ export async function saveListingAction(input: ListingInput): Promise<SaveResult
   if (!existing) {
     const active = await prisma.listing.count({ where: { sellerId: user.id, status: { in: ACTIVE_STATUSES } } });
     const { maxListings } = badgeFor(me.profileScore);
-    if (active >= maxListings) return { error: "listing_limit" };
+    // posting rule from System settings caps every badge level
+    if (active >= Math.min(maxListings, await getSetting("max_active_listings"))) return { error: "listing_limit" };
   }
 
   // ---- category + extra fields

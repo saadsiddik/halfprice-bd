@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { Link } from "@/i18n/navigation";
 import { PanelHeading } from "@/components/layout/panel-shell";
 import { ManualPaymentReview } from "@/components/orders/order-actions";
+import { AdminAction } from "@/components/admin/admin-action";
 import { formatPrice } from "@/lib/utils";
 
 export async function generateMetadata() {
@@ -19,11 +20,12 @@ export default async function AdminPayments() {
   await requireRole(["ADMIN"], "/admin/payments");
   const locale = await getLocale();
   const t = await getTranslations("adminPay");
+  const tx = await getTranslations("adminX");
   const tp = await getTranslations("panel");
   const [manual, refunds, payouts, recent] = await Promise.all([
     prisma.checkout.findMany({ where: { status: "submitted" }, orderBy: { updatedAt: "asc" }, include: { buyer: { select: { name: true } }, orders: { select: { code: true, seller: { select: { name: true } } } } } }),
     prisma.order.findMany({ where: { paymentStatus: "refund_due" }, orderBy: { updatedAt: "asc" }, include: { buyer: { select: { name: true, phone: true } } } }),
-    prisma.payout.findMany({ where: { status: "requested" }, orderBy: { createdAt: "asc" }, include: { seller: { select: { name: true } } } }),
+    prisma.payout.findMany({ where: { status: { in: ["requested", "approved"] } }, orderBy: { createdAt: "asc" }, include: { seller: { select: { id: true, name: true } } } }),
     prisma.checkout.findMany({ where: { status: "paid" }, orderBy: { updatedAt: "desc" }, take: 20, include: { buyer: { select: { name: true } } } }),
   ]);
   const d = (x: Date) => x.toLocaleString(locale === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dhaka" });
@@ -51,7 +53,10 @@ export default async function AdminPayments() {
         <H n={refunds.length}>{t("refundTitle")}</H>
         <p className="text-xs text-muted">{t("refundNote")}</p>
         {refunds.map((o) => (
-          <Link key={o.id} href={`/order/${o.code}`} className="card flex justify-between p-4 text-sm"><span><span className="font-mono font-bold">{o.code}</span> · {o.buyer.name} · <span className="font-mono">{o.buyer.phone}</span></span><span className="font-semibold">{formatPrice(o.total, locale)}</span></Link>
+          <div key={o.id} className="card flex flex-wrap items-start justify-between gap-3 p-4 text-sm" data-testid="refund-item">
+            <span><Link href={`/order/${o.code}`} className="font-mono font-bold underline">{o.code}</Link> · {o.buyer.name} · <span className="font-mono">{o.buyer.phone}</span> · <span className="font-semibold">{formatPrice(o.total, locale)}</span></span>
+            <AdminAction target={{ kind: "refund", id: o.id }} label={tx("markRefunded")} fields={["reference"]} testId="refund-mark" />
+          </div>
         ))}
       </section>
 
@@ -59,7 +64,15 @@ export default async function AdminPayments() {
         <H n={payouts.length}>{t("payoutTitle")}</H>
         <p className="text-xs text-muted">{t("payoutNote")}</p>
         {payouts.map((p) => (
-          <div key={p.id} className="card flex justify-between p-4 text-sm"><span>{p.seller.name} · <span className="capitalize">{p.method}</span> · <span className="font-mono">{p.account}</span></span><span className="font-semibold">{formatPrice(p.amount, locale)}</span></div>
+          <div key={p.id} className="card flex flex-wrap items-start justify-between gap-3 p-4 text-sm" data-testid="payout-item" data-status={p.status}>
+            <span><Link href={`/admin/users/${p.seller.id}`} className="font-semibold underline">{p.seller.name}</Link> · <span className="capitalize">{p.method}</span> · <span className="font-mono">{p.account}</span> · <span className="font-semibold">{formatPrice(p.amount, locale)}</span>
+              <span className="ml-2 rounded-full bg-sky/15 px-2 py-0.5 text-[11px]">{tx(`po_${p.status}`)}</span> <span className="text-muted">{d(p.createdAt)}</span></span>
+            <div className="flex flex-wrap gap-2">
+              {p.status === "requested" && <AdminAction target={{ kind: "payout", id: p.id, payload: { status: "approved" } }} label={tx("approve")} testId="po-approve" />}
+              <AdminAction target={{ kind: "payout", id: p.id, payload: { status: "paid" } }} label={tx("markPaid")} fields={["reference"]} testId="po-paid" />
+              {p.status === "requested" && <AdminAction target={{ kind: "payout", id: p.id, payload: { status: "rejected" } }} label={tx("reject")} fields={["note"]} danger testId="po-reject" />}
+            </div>
+          </div>
         ))}
       </section>
 

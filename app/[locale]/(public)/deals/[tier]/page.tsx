@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { alternatesFor } from "@/lib/seo";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { DealsBrowser } from "@/components/deals/deals-browser";
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props) {
   const { tier } = await tierFor(param);
   const t = await getTranslations({ locale, namespace: "browse" });
   if (!tier) notFound(); // real 404 status before streaming starts
-  return { title: t("tierTitle", { n: tier.percent }), description: t("tierMeta", { n: tier.percent }) };
+  return { title: t("tierTitle", { n: tier.percent }), description: t("tierMeta", { n: tier.percent }), alternates: alternatesFor(locale, `/deals/${tier.percent}`) };
 }
 
 export default async function TierPage({ params, searchParams }: Props) {

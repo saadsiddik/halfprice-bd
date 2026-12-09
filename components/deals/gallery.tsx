@@ -36,7 +36,7 @@ export function Gallery({ images, title, slug, badge }: { images: string[]; titl
           {images.map((src, i) => {
             const img = (
               <button type="button" onClick={() => setLightbox(i)} className="relative block aspect-square w-full shrink-0 snap-center cursor-zoom-in" aria-label={t("zoomPhoto", { n: i + 1 })}>
-                <Image src={`/api/files/${src}`} alt={i === 0 ? title : ""} fill priority={i === 0} sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" unoptimized />
+                <Image src={`/api/files/${src}`} alt={i === 0 ? title : ""} fill preload={i === 0} fetchPriority={i === 0 ? "high" : "auto"} sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" />
               </button>
             );
             return i === 0
@@ -60,7 +60,7 @@ export function Gallery({ images, title, slug, badge }: { images: string[]; titl
           {images.map((src, i) => (
             <button key={src} type="button" onClick={() => goTo(i)} aria-label={t("showPhoto", { n: i + 1 })} aria-current={i === index}
               className={cn("relative aspect-square overflow-hidden rounded-2xl border-2 bg-background transition", i === index ? "border-foreground" : "border-transparent opacity-70 hover:opacity-100")}>
-              <Image src={`/api/files/${src}`} alt="" fill sizes="96px" className="object-cover" unoptimized />
+              <Image src={`/api/files/${src}`} alt="" fill sizes="96px" className="object-cover" />
             </button>
           ))}
         </div>

@@ -49,7 +49,7 @@ export function DealCard({ deal, locale, wished = false, morph = true, priority 
   const photo = (
     <span className="tilt-lift relative block aspect-square overflow-hidden rounded-t-[inherit] bg-background">
       {deal.cover && (
-        <Image src={`/api/files/${deal.cover}`} alt={deal.title} fill sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 50vw" className="object-cover" priority={priority} unoptimized />
+        <Image src={`/api/files/${deal.cover}`} alt={deal.title} fill sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 50vw" className="object-cover" preload={priority} fetchPriority={priority ? "high" : "auto"} />
       )}
       <span className="tilt-sheen absolute inset-0" />
     </span>

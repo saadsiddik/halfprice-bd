@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { alternatesFor } from "@/lib/seo";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BadgeCheck, Bike, MapPin, ShieldCheck, Star, Store, Truck, Wallet } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -11,6 +12,7 @@ import { SellerBadge } from "@/components/profile/seller-badge";
 import { locationLabel } from "@/config/locations";
 import { formatNumber, formatPrice } from "@/lib/utils";
 import { getCurrentUser } from "@/lib/session";
+import { ReportButton } from "@/components/reports/report-button";
 import { similarDeals, wishlistedIds } from "@/lib/data/deals";
 import { siteConfig } from "@/config/site";
 import { Gallery } from "@/components/deals/gallery";
@@ -38,15 +40,19 @@ async function getListing(slug: string) {
   });
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+  const { slug, locale } = await params;
   const l = await getListing(slug);
   if (!l) return {};
-  const image = l.images[0] ? `/api/files/${l.images[0].url}` : undefined;
+  const og = `/api/og/listing/${l.slug}`;
+  const description = l.description.slice(0, 155);
   return {
     title: l.title,
-    description: l.description.slice(0, 155),
-    openGraph: { title: l.title, description: l.description.slice(0, 155), images: image ? [image] : undefined },
+    description,
+    alternates: alternatesFor(locale, `/listing/${l.slug}`),
+    openGraph: { type: "website", title: l.title, description, url: alternatesFor(locale, `/listing/${l.slug}`).canonical, images: [{ url: og, width: 1200, height: 630, alt: l.title }] },
+    twitter: { card: "summary_large_image", title: l.title, description, images: [og] },
+    ...(l.approvedTier && l.status === "LIVE" ? {} : { robots: { index: false } }),
   };
 }
 
@@ -135,6 +141,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             </span>
             <IconTile color="#12A150" className="size-10 rounded-xl"><ShieldCheck className="size-5" /></IconTile>
           </Link>
+          {user?.id !== l.sellerId && <ReportButton listingId={l.id} loginHref={user ? undefined : `${bn ? "/bn" : ""}/login?callbackUrl=${encodeURIComponent(here)}`} className="self-start" />}
         </div>
       </div>
 

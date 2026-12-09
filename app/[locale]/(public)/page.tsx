@@ -1,3 +1,4 @@
+import { alternatesFor } from "@/lib/seo";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowRight, BadgeCheck, Calculator, Clock, Flame, HandCoins, PackageOpen, ShieldCheck, Tag, Truck } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -13,16 +14,27 @@ import { findDeals, tierCounts, topSellers, trendingDeals, wishlistedIds } from 
 import { parseDealQuery } from "@/lib/deal-query";
 import { getCurrentUser } from "@/lib/session";
 import { formatNumber } from "@/lib/utils";
+import { homeExtras } from "@/lib/data/home";
+import { CountdownCube } from "@/components/home/countdown-cube";
+import { publicUrl } from "@/lib/storage";
+import Image from "next/image";
+import { Sparkles, Zap } from "lucide-react";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  return { alternates: alternatesFor(locale, "/") };
+}
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("home");
   const tb = await getTranslations("browse");
-  const [tiers, categories, counts, trending, newest, sellers, user] = await Promise.all([
-    getTiers(), getCategoryTree(), tierCounts(), trendingDeals(8), findDeals(parseDealQuery({ sort: "newest" }), null, 8), topSellers(6), getCurrentUser(),
+  const tx = await getTranslations("homeX");
+  const [tiers, categories, counts, trending, newest, sellers, user, extra] = await Promise.all([
+    getTiers(), getCategoryTree(), tierCounts(), trendingDeals(8), findDeals(parseDealQuery({ sort: "newest" }), null, 8), topSellers(6), getCurrentUser(), homeExtras(locale),
   ]);
-  const wished = await wishlistedIds(user?.id, [...trending, ...newest.items].map((d) => d.id));
+  const wished = await wishlistedIds(user?.id, [...trending, ...newest.items, ...extra.featured, ...(extra.flash?.items ?? []), ...(extra.dealOfDay ? [extra.dealOfDay] : [])].map((d) => d.id));
   const hasDeals = newest.items.length > 0;
 
   return (
@@ -37,11 +49,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               {t("badge")}
             </span>
             <h1 className="mt-6 font-display text-[3.4rem] font-extrabold leading-[0.95] tracking-tight sm:text-7xl lg:text-8xl">
-              {t("title")}
-              <br />
-              <span className="text-brand">{t("titleAccentA")}</span> <span className="scribble">{t("titleAccentB")}</span>
+              {extra.heroTitle ? <span data-testid="hero-custom">{extra.heroTitle}</span> : (
+                <>
+                  {t("title")}
+                  <br />
+                  <span className="text-brand">{t("titleAccentA")}</span> <span className="scribble">{t("titleAccentB")}</span>
+                </>
+              )}
             </h1>
-            <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">{t("subtitle")}</p>
+            <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">{extra.heroSubtitle || t("subtitle")}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/search" className={buttonVariants({ size: "lg" })}>
                 {t("browse")} <ArrowRight />
@@ -87,6 +103,53 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </nav>
 
       <div className="mx-auto max-w-7xl px-4">
+        {/* ---------------------------------------------------------------- BANNERS (admin) */}
+        {extra.banners.length > 0 && (
+          <section className="pt-8" data-testid="home-banners" aria-label={tx("promotions")}>
+            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:thin]">
+              {extra.banners.map((b, i) => (
+                <Link key={b.id} href={b.link} className="relative aspect-[18/7] w-[88%] shrink-0 snap-start overflow-hidden rounded-3xl border border-border md:w-[calc(50%-0.5rem)]">
+                  <Image src={publicUrl(b.imageUrl)} alt={b.title} fill sizes="(min-width: 768px) 50vw, 88vw" className="object-cover" preload={i === 0} fetchPriority={i === 0 ? "high" : "auto"} />
+                  <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-sm font-bold">{b.title}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ---------------------------------------------------------------- FLASH SALE (admin) */}
+        {extra.flash && (
+          <section className="mt-10 rounded-[2rem] bg-[linear-gradient(120deg,var(--brand),var(--tangerine))] p-5 sm:p-7" data-testid="flash-sale">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <h2 className="flex items-center gap-2 font-display text-2xl font-black text-white sm:text-3xl"><Zap className="size-7 fill-sun text-sun" /> {extra.flash.title || tx("flashSale")}</h2>
+              <div className="flex items-center gap-3"><span className="text-sm font-semibold text-white/90">{tx("endsIn")}</span><CountdownCube endsAt={extra.flash.endsAt} locale={locale} /></div>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+              {extra.flash.items.slice(0, 8).map((d) => <DealCard key={d.id} deal={d} locale={locale} wished={wished.includes(d.id)} morph={false} />)}
+            </div>
+          </section>
+        )}
+
+        {/* ---------------------------------------------------------------- DEAL OF THE DAY + FEATURED (admin) */}
+        {(extra.dealOfDay || extra.featured.length > 0) && (
+          <section className="grid gap-6 pt-12 lg:grid-cols-[minmax(0,320px)_1fr]" data-testid="featured">
+            {extra.dealOfDay && (
+              <div className="rounded-[2rem] border-2 border-dashed border-sun bg-sun/10 p-4" data-testid="deal-of-day">
+                <p className="mb-3 flex items-center gap-2 font-display text-lg font-black"><Sparkles className="size-5 text-tangerine" /> {tx("dealOfDay")}</p>
+                <DealCard deal={extra.dealOfDay} locale={locale} wished={wished.includes(extra.dealOfDay.id)} morph={false} />
+              </div>
+            )}
+            {extra.featured.length > 0 && (
+              <div>
+                <RailTitle icon={<BadgeCheck className="size-5" />} color="#7A3DF0" title={tx("featured")} href="/search" more={tb("seeAllDeals")} />
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+                  {extra.featured.slice(0, 6).map((d) => <DealCard key={d.id} deal={d} locale={locale} wished={wished.includes(d.id)} morph={false} />)}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
         {hasDeals ? (
           <>
             {trending.length > 0 && (

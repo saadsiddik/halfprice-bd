@@ -1,8 +1,26 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { isPrivateKey, isValidKey, readStored } from "@/lib/storage";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import sharp from "sharp";
+import { isPrivateKey, isValidKey, readStored, UPLOAD_DIR } from "@/lib/storage";
 
-export async function GET(_req: Request, { params }: { params: Promise<{ key: string[] }> }) {
+// resized copies for public images (?w=), made once and kept on disk next to the uploads
+const WIDTHS = [128, 256, 384, 640, 828, 1080];
+async function resized(key: string, want: number) {
+  const w = WIDTHS.find((x) => x >= want);
+  if (!w) return null; // bigger than our largest step: serve the original (max 1600–2000px)
+  const file = path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, ".thumbs", String(w), key);
+  try { return await readFile(/*turbopackIgnore: true*/ file); } catch {}
+  const src = await readStored(key);
+  if (!src) return null;
+  const out = await sharp(src).resize({ width: w, withoutEnlargement: true }).webp({ quality: 76 }).toBuffer();
+  await mkdir(/*turbopackIgnore: true*/ path.dirname(file), { recursive: true });
+  await writeFile(/*turbopackIgnore: true*/ file, out).catch(() => {});
+  return out;
+}
+
+export async function GET(req: Request, { params }: { params: Promise<{ key: string[] }> }) {
   const key = (await params).key.join("/");
   if (!isValidKey(key)) return new Response("Not found", { status: 404 });
 
@@ -30,7 +48,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ key: st
     }
   }
 
-  const data = await readStored(key);
+  const want = Number(new URL(req.url).searchParams.get("w"));
+  const data = (!isPrivateKey(key) && want > 0 ? await resized(key, want) : null) ?? (await readStored(key));
   if (!data) return new Response("Not found", { status: 404 });
   return new Response(new Uint8Array(data), {
     headers: {

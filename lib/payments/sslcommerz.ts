@@ -1,4 +1,5 @@
 import "server-only";
+import { conf } from "@/lib/integrations";
 import type { PaymentProvider } from "./types";
 
 /**
@@ -6,8 +7,8 @@ import type { PaymentProvider } from "./types";
  * Docs: https://developer.sslcommerz.com/doc/v4/
  * Env: SSLCOMMERZ_STORE_ID, SSLCOMMERZ_STORE_PASSWORD, SSLCOMMERZ_SANDBOX=true|false
  */
-const base = () => (process.env.SSLCOMMERZ_SANDBOX === "false" ? "https://securepay.sslcommerz.com" : "https://sandbox.sslcommerz.com");
-const creds = () => ({ store_id: process.env.SSLCOMMERZ_STORE_ID ?? "", store_passwd: process.env.SSLCOMMERZ_STORE_PASSWORD ?? "" });
+const base = () => (conf("SSLCOMMERZ_SANDBOX") === "false" ? "https://securepay.sslcommerz.com" : "https://sandbox.sslcommerz.com");
+const creds = () => ({ store_id: conf("SSLCOMMERZ_STORE_ID"), store_passwd: conf("SSLCOMMERZ_STORE_PASSWORD") });
 
 export const sslcommerz: PaymentProvider = {
   name: "sslcommerz",

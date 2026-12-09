@@ -1,4 +1,5 @@
 import "server-only";
+import { loadIntegrations } from "@/lib/integrations";
 import { prisma } from "@/lib/prisma";
 import { getSmsProvider } from "@/lib/sms";
 import { getEmailProvider } from "@/lib/email";
@@ -40,20 +41,21 @@ export function noticeEmail(title: string, body: string, link: string | undefine
  * SMS/email failures are logged, never thrown: the decision that caused the notice already happened.
  */
 export async function notify(userId: string, n: NotifyInput) {
+  await loadIntegrations();
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { locale: true, phone: true, phoneVerifiedAt: true, email: true, emailVerifiedAt: true },
+    select: { locale: true, phone: true, phoneVerifiedAt: true, email: true, emailVerifiedAt: true, notifySms: true, notifyEmail: true, deletedAt: true },
   });
-  if (!user) return;
+  if (!user || user.deletedAt) return;
   const lang = user.locale === "bn" ? "bn" : "en";
   const title = n.title[lang];
   const body = n.body[lang];
   await prisma.notification.create({ data: { userId, type: n.type, title, body, link: n.link } });
 
-  if (n.sms && user.phone && user.phoneVerifiedAt) {
+  if (n.sms && user.notifySms && user.phone && user.phoneVerifiedAt) {
     await getSmsProvider().send(user.phone, `${siteConfig.name}: ${title}. ${body}`.slice(0, 300)).catch((e) => console.error("[notify:sms]", e));
   }
-  if (n.email && user.email && user.emailVerifiedAt) {
+  if (n.email && user.notifyEmail && user.email && user.emailVerifiedAt) {
     await getEmailProvider().send({ to: user.email, ...noticeEmail(title, body, n.link, lang) }).catch((e) => console.error("[notify:email]", e));
   }
 }

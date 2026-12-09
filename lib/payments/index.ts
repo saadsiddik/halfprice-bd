@@ -1,4 +1,5 @@
 import "server-only";
+import { conf } from "@/lib/integrations";
 import { mock } from "./mock";
 import { sslcommerz } from "./sslcommerz";
 import type { PaymentProvider } from "./types";
@@ -9,12 +10,13 @@ import type { PaymentProvider } from "./types";
  * - MANUAL_PAYMENT_NUMBERS="bKash 01XXXXXXXXX, Nagad 01XXXXXXXXX" → manual TrxID option
  */
 export function onlineProvider(): PaymentProvider | null {
-  const p = process.env.PAYMENT_PROVIDER;
-  if (p === "sslcommerz" && process.env.SSLCOMMERZ_STORE_ID && process.env.SSLCOMMERZ_STORE_PASSWORD) return sslcommerz;
-  if (p === "mock") return mock;
+  const p = conf("PAYMENT_PROVIDER");
+  if (p === "sslcommerz" && conf("SSLCOMMERZ_STORE_ID") && conf("SSLCOMMERZ_STORE_PASSWORD")) return sslcommerz;
+  // the fake gateway only ever comes from .env, never from the admin form
+  if (p === "mock" && process.env.PAYMENT_PROVIDER === "mock") return mock;
   return null;
 }
-export const manualNumbers = () => (process.env.MANUAL_PAYMENT_NUMBERS ?? "").trim();
+export const manualNumbers = () => conf("MANUAL_PAYMENT_NUMBERS");
 export const isTestGateway = () => onlineProvider()?.name === "mock";
 
 export function paymentOptions() {

@@ -1,3 +1,4 @@
+import { loadIntegrations } from "@/lib/integrations";
 import { NextResponse } from "next/server";
 import { confirmOnlinePayment } from "@/lib/orders";
 
@@ -7,6 +8,7 @@ import { confirmOnlinePayment } from "@/lib/orders";
  * Idempotent — repeated IPNs are fine.
  */
 export async function POST(req: Request) {
+  await loadIntegrations();
   const form = await req.formData().catch(() => null);
   const valId = String(form?.get("val_id") ?? "");
   const tranId = String(form?.get("tran_id") ?? "");

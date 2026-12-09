@@ -28,7 +28,8 @@ export function LocaleSwitcher({ className }: { className?: string }) {
       aria-label={t("language")}
     >
       <Languages className="size-4 text-sky" />
-      <span className="hidden min-[420px]:inline">{t("language")}</span>
+      {/* system font: avoids downloading a Bangla web font on English pages just for this word */}
+      <span className="hidden [font-family:system-ui,sans-serif] min-[420px]:inline">{t("language")}</span>
     </button>
   );
 }

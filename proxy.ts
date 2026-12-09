@@ -2,6 +2,7 @@ import createIntlMiddleware from "next-intl/middleware";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { routing } from "@/i18n/routing";
+import { getSetting } from "@/lib/settings";
 import { GUEST_ONLY, canAccess, requiredRolesFor, stripLocale, type AppRole } from "@/lib/roles";
 
 const intl = createIntlMiddleware(routing);
@@ -12,7 +13,10 @@ const intl = createIntlMiddleware(routing);
  * 2. Locale routing (/bn/... vs /...).
  * Layouts, server actions and route handlers check roles again on the server.
  */
-export default auth((req) => {
+/** Pages a visitor can still open during maintenance (so staff can log in). */
+const MAINTENANCE_OPEN = ["/login", "/maintenance", "/forbidden"];
+
+export default auth(async (req) => {
   const { pathname, search } = req.nextUrl;
   const role = req.auth?.user?.role as AppRole | undefined;
   const status = req.auth?.user?.status;
@@ -30,6 +34,12 @@ export default auth((req) => {
   const localePrefix = pathname.match(/^\/(bn|en)(?=\/|$)/)?.[0] ?? "";
   const path = stripLocale(pathname);
   const to = (p: string) => new URL(`${localePrefix === "/en" ? "" : localePrefix}${p}`, req.nextUrl);
+
+  // ---- Maintenance mode: everyone except staff sees the maintenance page (503)
+  if (role !== "ADMIN" && role !== "MODERATOR" && !MAINTENANCE_OPEN.includes(path) && (await getSetting("maintenance_mode").catch(() => false))) {
+    const locale = localePrefix.slice(1) || routing.defaultLocale;
+    return NextResponse.rewrite(new URL(`/${locale}/maintenance`, req.nextUrl), { status: 503, headers: { "Retry-After": "600" } });
+  }
 
   // ---- Signed-in users don't need login/register
   if (role && GUEST_ONLY.includes(path)) {

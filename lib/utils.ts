@@ -37,3 +37,8 @@ export function hoursSince(date: Date) {
 export function minutesFromNow(date: Date) {
   return Math.round((date.getTime() - Date.now()) / 60000);
 }
+
+/** ASCII slug (Bangla letters are dropped), for category slugs and attribute keys. */
+export function slugify(s: string) {
+  return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9\s-]/g, "").trim().replace(/[\s-]+/g, "-").slice(0, 60).replace(/-$/, "");
+}

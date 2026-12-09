@@ -78,6 +78,10 @@ model User {
   ratingAvg         Float         @default(0)
   ratingCount       Int           @default(0)
   locale            String        @default("en")
+  notifyEmail       Boolean       @default(true)
+  notifySms         Boolean       @default(true)
+  warnCount         Int           @default(0)
+  deletedAt         DateTime?     // account deleted by the user: personal data wiped, row kept for order history
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
@@ -357,9 +361,12 @@ model Payout {
   sellerId  String
   seller    User     @relation(fields: [sellerId], references: [id])
   amount    Int
-  status    String   @default("requested")
+  status    String   @default("requested") // requested | approved | paid | rejected
   method    String
   account   String
+  note      String?
+  reference String?  // bKash/bank transaction reference when paid
+  handledById String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -410,7 +417,10 @@ model Report {
   user       User?    @relation("ReportTargetUser", fields: [userId], references: [id], onDelete: SetNull)
   reason     String
   note       String?
-  status     String   @default("open")
+  status     String   @default("open") // open | dismissed | actioned
+  action     String?  // dismiss | remove_listing | warn | suspend_7 | suspend_30
+  handledById String?
+  handledAt  DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -432,7 +442,9 @@ model SavedSearch {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   query     Json
+  label     String?
   notify    Boolean  @default(true)
+  lastCheckedAt DateTime @default(now())
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -506,6 +518,7 @@ model Setting {
 model Banner {
   id        String   @id @default(cuid())
   title     String
+  titleBn   String?
   imageUrl  String
   link      String
   order     Int      @default(0)
@@ -563,4 +576,13 @@ model Checkout {
 
   @@index([buyerId])
   @@index([status])
+}
+
+/** Fixed-window counters for login / register / report limits (no Redis on cPanel). */
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
 }

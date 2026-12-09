@@ -6,6 +6,7 @@ import { signIn, signOut } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { loginSchema, parseIdentifier, registerSchema } from "@/lib/validators";
 import { recalculateProfileScore } from "@/lib/score";
+import { clientIp, limited } from "@/lib/rate-limit";
 
 export type AuthFormState = {
   error?: string;
@@ -40,7 +41,7 @@ export async function loginAction(_: AuthFormState, formData: FormData): Promise
   } catch (e) {
     if (e instanceof AuthError) {
       const code = (e as AuthError & { code?: string }).code;
-      return { error: code === "banned" ? "banned" : "invalidCredentials", values };
+      return { error: code === "banned" ? "banned" : code === "rateLimited" ? "rateLimited" : "invalidCredentials", values };
     }
     throw e; // NEXT_REDIRECT must propagate
   }
@@ -57,6 +58,8 @@ export async function registerAction(_: AuthFormState, formData: FormData): Prom
   const parsed = registerSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error.issues), values };
 
+  // 5 new accounts per IP per hour stops bulk sign-ups
+  if (await limited(`register:${await clientIp()}`, 5, 3600)) return { error: "rateLimited", values };
   const where = parseIdentifier(parsed.data.identifier)!;
   const exists = await prisma.user.findUnique({ where, select: { id: true } });
   if (exists) return { error: "exists", values };

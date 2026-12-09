@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/session";
 import { AUTO_COMPLETE_DAYS, sweepOrders, type TransitionKey } from "@/lib/orders";
 import { buttonVariants } from "@/components/ui/button";
 import { StatusBadge, PayBadge, STATUS_COLOR } from "@/components/orders/status-badge";
+import { AdminAction } from "@/components/admin/admin-action";
 import { OrderActions, ManualPaymentReview, ReviewForm } from "@/components/orders/order-actions";
 import { RetryPay } from "@/components/orders/pay-actions";
 import { formatPrice, hoursSince, toBnDigits } from "@/lib/utils";
@@ -77,7 +78,7 @@ export default async function OrderPage({ params }: Props) {
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           {/* hints + actions */}
-          {(acts.length > 0 || canReviewPayment || (isBuyer && c?.method === "ONLINE" && o.paymentStatus === "pending")) && (
+          {(acts.length > 0 || canReviewPayment || (isAdmin && o.paymentStatus === "refund_due") || (isBuyer && c?.method === "ONLINE" && o.paymentStatus === "pending")) && (
             <section className="card space-y-4 p-5">
               {isSeller && o.status === "PLACED" && !paidOk && <p className="text-sm text-muted" data-testid="await-payment">{t("awaitPayment")}</p>}
               {isBuyer && c?.method === "ONLINE" && o.paymentStatus === "pending" && <RetryPay code={c.code} locale={locale} />}
@@ -85,6 +86,7 @@ export default async function OrderPage({ params }: Props) {
               {canReviewPayment && <ManualPaymentReview checkoutId={c!.id} trxId={c!.trxId!} />}
               {isBuyer && o.status === "DELIVERED" && <p className="text-sm text-muted">{t("deliveredHint", { days: n(AUTO_COMPLETE_DAYS) })}</p>}
               <OrderActions orderId={o.id} actions={acts} />
+              {isAdmin && !isSeller && !isBuyer && o.paymentStatus === "refund_due" && <AdminAction target={{ kind: "refund", id: o.id }} label={(await getTranslations("adminX"))("markRefunded")} fields={["reference"]} testId="refund-mark" />}
             </section>
           )}
 

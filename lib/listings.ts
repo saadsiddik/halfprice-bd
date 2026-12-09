@@ -55,8 +55,12 @@ export async function sweepListings(force = false) {
   if (!force && now - lastSweep < 60_000) return;
   lastSweep = now;
   await prisma.$transaction([
+    // temporary suspensions end by themselves
+    prisma.user.updateMany({ where: { status: "SUSPENDED", suspendedUntil: { lt: new Date() } }, data: { status: "ACTIVE", suspendedUntil: null, statusReason: null } }),
     prisma.listing.updateMany({ where: { status: "LIVE", dealEndsAt: { lt: new Date() } }, data: { status: "EXPIRED" } }),
     prisma.listing.updateMany({ where: { status: "LIVE", stock: { lte: 0 } }, data: { status: "SOLD_OUT" } }),
   ]);
+  // saved-search alerts piggyback on the same lazy sweep (they throttle themselves)
+  void import("@/lib/saved-searches").then((m) => m.runSavedSearchAlerts()).catch((e) => console.error("saved-search alerts", e));
 }
 

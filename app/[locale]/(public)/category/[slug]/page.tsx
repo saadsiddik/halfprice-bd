@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { alternatesFor } from "@/lib/seo";
 import { ChevronRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Props) {
   const t = await getTranslations({ locale, namespace: "browse" });
   const c = found.sub ?? found.main;
   const name = locale === "bn" ? c.nameBn : c.name;
-  return { title: t("categoryTitle", { name }), description: t("categoryMeta", { name }) };
+  return { title: t("categoryTitle", { name }), description: t("categoryMeta", { name }), alternates: alternatesFor(locale, `/category/${slug}`) };
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {

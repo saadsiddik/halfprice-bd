@@ -3,10 +3,12 @@ import { auth } from "@/auth";
 import { redirect } from "@/i18n/navigation";
 import { getLocale } from "next-intl/server";
 import type { AppRole } from "@/lib/roles";
+import { loadIntegrations } from "@/lib/integrations";
 
 /** Current session user or null. */
 export async function getCurrentUser() {
-  const session = await auth();
+  // keep SMS / email / payment keys fresh for whatever this request does next (cached 30 s)
+  const [session] = await Promise.all([auth(), loadIntegrations()]);
   return session?.user ?? null;
 }
 

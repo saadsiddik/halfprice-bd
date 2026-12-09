@@ -2,7 +2,7 @@
 
 A marketplace for Bangladesh where every deal is 50% off or more and a moderator verifies it before it goes live. The full spec is in [`SPEC.md`](./SPEC.md). The brand name is a placeholder kept in [`config/site.ts`](./config/site.ts).
 
-**Status: Phase 5 (Ordering, payments, reviews & chat) done.** Phase 6 comes next.
+**Status: all 6 phases done (Phase 6: admin, reports, payouts, CMS, SEO, security).** Ready to launch. See the launch checklist in [`deploy-template/DEPLOY-CPANEL.md`](./deploy-template/DEPLOY-CPANEL.md).
 
 ## Stack
 
@@ -57,6 +57,16 @@ app/actions/profile.ts    profile edit, avatar, OTP, email verify, Facebook, ID 
 app/api/files/[...key]    serves uploads (ID documents: owner + admin only)
 app/api/search/suggest    search box typeahead
 app/api/listings/[id]/view view counter (feeds Trending)
+app/api/og/listing/[slug] share image (1200×630) for each deal
+app/api/admin/export/*    CSV exports (admin only, audited)
+app/actions/admin.ts      user actions (role, suspend, ban, ID verify), payouts, refunds
+app/actions/cms.ts        catalog, tiers, score rules, home/CMS, banners, pages, system + integrations
+app/sitemap.ts, robots.ts sitemap with en/bn alternates; robots (both read the live domain per request)
+lib/settings.ts           system settings (maintenance, contact…) cached in memory
+lib/integrations.ts       SMS/email/payment keys saved from Admin, AES-encrypted with AUTH_SECRET
+lib/rate-limit.ts         DB-backed rate limits (login, register, OTP, reports, chat)
+lib/fraud.ts, reports.ts  fraud flags, report handling
+lib/saved-searches.ts     saved-search alerts (run after approvals and sweeps; no cron)
 components/deals/         deal card (tilt, price drop), grid, filters, gallery, search box
 components/home/          3D tier orbs + CSS fallback
 auth.ts, auth.config.ts   Auth.js (credentials: phone or email + password; Google if keys set)
@@ -107,3 +117,13 @@ prisma/seed.ts            seed
 - **Home orbs** are WebGL only on capable devices (same check as the score ring, plus Data Saver and `?lite=1`). Everyone else gets matte CSS spheres that are plain links.
 - **Every page still renders per request**, because the header reads the session. Moving the user menu to a client island (for ISR) is left for later; the pages are fast enough on cPanel at this size.
 - **shadcn components are hand-written in shadcn style.** `ui.shadcn.com` was blocked in the build environment. `components.json` is set up, so `npx shadcn add <component>` works on a normal network.
+
+### Phase 6 notes
+
+- **Admin** has a dashboard (charts for 30 days), users (suspend / ban / role / ID verify, all audited and the person notified), moderators, listings and orders with CSV export, payouts and refunds, catalog (categories, attributes, tiers 50–95%, score rules), CMS (hero, featured, deal of the day, flash sale, banners, static pages in both languages) and system settings (maintenance mode, contact info, integration keys).
+- **Integration keys** saved in Admin → System settings override `.env` and are encrypted with `AUTH_SECRET`. **Changing `AUTH_SECRET` makes saved keys unreadable** (and logs everyone out); re-enter them afterwards. Secret fields are never shown again or logged. `PAYMENT_PROVIDER=mock` is only accepted from `.env`, never from the admin form.
+- **Security**: CSP and the usual headers (`next.config.ts`), DB-backed rate limits, maintenance mode in `proxy.ts` (staff can still sign in), CSV formula-injection guard, account deletion wipes personal data and files.
+- **Images**: `/api/files/...?w=` serves resized copies, cached in `UPLOAD_DIR/.thumbs/`. Safe to delete; they're rebuilt on demand.
+- **Fonts** are self-hosted (`public/fonts`, `public/og-fonts`, `app/fonts/taka-*.woff2` for the ৳ sign) so pages don't wait on Google Fonts.
+- **Lighthouse mobile performance** (median of 5): home EN 94, listing EN 92–95, home BN 87, listing BN 85. SEO and best practices 100.
+

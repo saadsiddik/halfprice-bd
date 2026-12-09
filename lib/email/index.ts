@@ -1,4 +1,5 @@
 import "server-only";
+import { conf } from "@/lib/integrations";
 import nodemailer from "nodemailer";
 
 /**
@@ -15,7 +16,7 @@ export interface EmailProvider {
   send(mail: Mail): Promise<void>;
 }
 
-const from = () => process.env.EMAIL_FROM || "HalfPrice BD <no-reply@localhost>";
+const from = () => conf("EMAIL_FROM") || "HalfPrice BD <no-reply@localhost>";
 
 const consoleProvider: EmailProvider = {
   name: "console",
@@ -27,12 +28,12 @@ const consoleProvider: EmailProvider = {
 const smtpProvider: EmailProvider = {
   name: "smtp",
   async send(mail) {
-    const port = Number(process.env.SMTP_PORT || 587);
+    const port = Number(conf("SMTP_PORT") || 587);
     const transport = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
+      host: conf("SMTP_HOST"),
       port,
-      secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : port === 465,
-      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+      secure: conf("SMTP_SECURE") ? conf("SMTP_SECURE") === "true" : port === 465,
+      auth: conf("SMTP_USER") ? { user: conf("SMTP_USER"), pass: conf("SMTP_PASS") } : undefined,
     });
     await transport.sendMail({ from: from(), ...mail });
   },
@@ -43,7 +44,7 @@ const resendProvider: EmailProvider = {
   async send(mail) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${conf("RESEND_API_KEY")}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: from(), to: [mail.to], subject: mail.subject, html: mail.html, text: mail.text }),
     });
     if (!res.ok) throw new Error(`Resend failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
@@ -53,7 +54,7 @@ const resendProvider: EmailProvider = {
 const providers: Record<string, EmailProvider> = { console: consoleProvider, smtp: smtpProvider, resend: resendProvider };
 
 export function getEmailProvider(): EmailProvider {
-  return providers[process.env.EMAIL_PROVIDER ?? "console"] ?? consoleProvider;
+  return providers[conf("EMAIL_PROVIDER") || "console"] ?? consoleProvider;
 }
 
 export const isEmailTestMode = () => getEmailProvider().name === "console";

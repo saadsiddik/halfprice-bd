@@ -1,3 +1,4 @@
+import { loadIntegrations } from "@/lib/integrations";
 import { prisma } from "@/lib/prisma";
 import { confirmOnlinePayment } from "@/lib/orders";
 
@@ -7,6 +8,7 @@ import { confirmOnlinePayment } from "@/lib/orders";
  * Relative Location header so it works behind cPanel's proxy.
  */
 async function handle(req: Request) {
+  await loadIntegrations();
   const url = new URL(req.url);
   const r = url.searchParams.get("r");
   const code = url.searchParams.get("code") ?? "";

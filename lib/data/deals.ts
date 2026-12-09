@@ -203,3 +203,12 @@ export async function wishlistedIds(userId: string | undefined, ids: string[]) {
   const rows = await prisma.wishlist.findMany({ where: { userId, listingId: { in: ids } }, select: { listingId: true } });
   return rows.map((r) => r.listingId);
 }
+
+/** Deals matching a saved search that went live after `since` (newest first). */
+export async function newMatches(q: DealQuery, since: Date, limit = 5) {
+  const { where } = await whereFor(q);
+  const rows = await prisma.$queryRaw<{ id: string; title: string; n: bigint }[]>(
+    Prisma.sql`SELECT l."id", l."title", count(*) OVER () AS n ${FROM} WHERE ${where} AND l."approvedAt" > ${since} ORDER BY l."approvedAt" DESC LIMIT ${limit}`,
+  );
+  return { count: Number(rows[0]?.n ?? 0), titles: rows.map((r) => r.title) };
+}

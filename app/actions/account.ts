@@ -59,7 +59,7 @@ export async function requestPayoutAction(input: unknown): Promise<FormResult> {
   if (!user) return { ok: false, error: "login" };
   const p = payoutSchema.safeParse(input);
   if (!p.success) return { ok: false, error: p.error.issues[0].path[0] === "amount" ? "payout_min" : "invalid", field: String(p.error.issues[0].path[0]) };
-  if (await prisma.payout.count({ where: { sellerId: user.id, status: "requested" } })) return { ok: false, error: "payout_open" };
+  if (await prisma.payout.count({ where: { sellerId: user.id, status: { in: ["requested", "approved"] } } })) return { ok: false, error: "payout_open" };
   const e = await sellerEarnings(user.id);
   if (p.data.amount > e.available) return { ok: false, error: "payout_too_much", field: "amount" };
   await prisma.payout.create({ data: { sellerId: user.id, ...p.data } });

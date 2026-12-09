@@ -1,8 +1,9 @@
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Clock, Hourglass, Inbox, MessageSquareWarning, ShieldCheck } from "lucide-react";
+import { Clock, Hourglass, Inbox, MessageSquareWarning, ShieldCheck, ShieldAlert } from "lucide-react";
 import { requireRole } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { flagsFor } from "@/lib/fraud";
 import { sweepListings } from "@/lib/listings";
 import { PanelHeading } from "@/components/layout/panel-shell";
 import { Link } from "@/i18n/navigation";
@@ -38,13 +39,14 @@ export default async function ModeratorQueue({ searchParams }: { searchParams: P
       include: {
         images: { orderBy: { order: "asc" }, take: 1 },
         claimedTier: true,
-        seller: { select: { id: true, name: true, profileScore: true } },
+        seller: { select: { id: true, name: true, profileScore: true, createdAt: true } },
         category: { select: { name: true, nameBn: true } },
       },
     }),
   ]);
-  // Verified Sellers (score 80+) first, then oldest first.
-  const queue = [...items].sort((a, b) => Number(b.seller.profileScore >= 80) - Number(a.seller.profileScore >= 80));
+  // Fraud-flagged first, then Verified Sellers (score 80+), then oldest first.
+  const flags = await flagsFor(items);
+  const queue = [...items].sort((a, b) => Number(flags.has(b.id)) - Number(flags.has(a.id)) || Number(b.seller.profileScore >= 80) - Number(a.seller.profileScore >= 80));
 
   const counters = [
     { label: t("pending"), value: pending, color: "#2F6BFF", icon: <Inbox className="size-6" />, href: "/moderator" },
@@ -93,6 +95,11 @@ export default async function ModeratorQueue({ searchParams }: { searchParams: P
                   </span>
                   <span className="min-w-0 flex-1 space-y-1">
                     <span className="block truncate font-display font-bold">{l.title}</span>
+                    {flags.get(l.id)?.map((f) => (
+                      <span key={f} className="mr-1 inline-flex items-center gap-1 rounded-full bg-danger/10 px-2 py-0.5 text-[11px] font-bold text-danger" data-testid="fraud-flag" data-flag={f}>
+                        <ShieldAlert className="size-3" /> {t(`flag_${f}`)}
+                      </span>
+                    ))}
                     <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
                       <span>{l.seller.name}</span>
                       <SellerBadge score={l.seller.profileScore} size="sm" />

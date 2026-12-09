@@ -1,0 +1,9 @@
+{
+  "name": "halfprice-bd",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pre-built HalfPrice BD server. Everything it needs is already in node_modules - do NOT run npm install.",
+  "main": "app.js",
+  "scripts": { "start": "node app.js" },
+  "engines": { "node": ">=20.9" }
+}

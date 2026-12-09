@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
+  // Self-contained server bundle for cPanel / VPS hosting (server.js + minimal node_modules).
+  output: "standalone",
   // Cache Components is off: session-based role checks and next-intl run per request.
   // Hot public pages use ISR / revalidation instead (see SPEC.md → Performance).
   turbopack: {

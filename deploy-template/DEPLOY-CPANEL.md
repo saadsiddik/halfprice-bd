@@ -1,0 +1,79 @@
+# Deploy HalfPrice BD on cPanel (Node.js hosting)
+
+This folder is **already built**. Don't run `npm install` or `npm run build` on the server.
+
+## What you need
+- cPanel with **Setup Node.js App**, offering **Node.js 20 or newer** (22 recommended).
+- A **PostgreSQL** database. Check cPanel for **PostgreSQL Databases**.
+  - If your cPanel has **no PostgreSQL**, create a free one at https://neon.tech and use its connection string as `DATABASE_URL`.
+
+---
+
+## Step 1: Create the database
+1. cPanel → **PostgreSQL Databases**.
+2. Create a database, e.g. `halfprice` (cPanel adds a prefix, e.g. `cpuser_halfprice`).
+3. Create a user with a strong password and **add it to the database** (all privileges).
+4. Write down the database name, user name and password.
+
+Your `DATABASE_URL` will look like:
+```
+postgresql://cpuser_dbuser:YOURPASSWORD@localhost:5432/cpuser_halfprice?schema=public
+```
+If the password has symbols like `@ # / : ?`, replace them: `@`→`%40`, `#`→`%23`, `/`→`%2F`, `:`→`%3A`, `?`→`%3F`.
+
+## Step 2: Create the tables and load the starter data
+1. cPanel → **phpPgAdmin** → open your database → **SQL** tab.
+2. Open `database/01-schema.sql` on your computer, copy **everything**, paste it, click **Execute**.
+3. Do the same with `database/02-seed-data.sql`.
+   This loads the 4 discount tiers, 14 categories + 62 subcategories, category fields, score rules and settings.
+
+(With Neon instead: open Neon's **SQL Editor** and run both files the same way.)
+
+## Step 3: Upload the files
+1. cPanel → **File Manager**.
+2. Make a folder **outside** `public_html`, e.g. `/home/cpuser/halfprice-bd`.
+3. Upload `halfprice-bd-cpanel.zip` into it, right-click → **Extract**.
+4. The folder should now contain `app.js`, `server.js`, `package.json`, `node_modules/`, `public/`, `.next/`, `database/`.
+   `.next` is a hidden folder. Turn on File Manager → Settings → **Show Hidden Files** to see it.
+
+## Step 4: Create the Node.js app
+cPanel → **Setup Node.js App** → **Create Application**:
+
+| Field | Value |
+|---|---|
+| Node.js version | 22.x (or the newest 20+ offered) |
+| Application mode | Production |
+| Application root | `halfprice-bd` (the folder from Step 3) |
+| Application URL | your domain or subdomain, e.g. `halfprice.mdsiddik.com` |
+| Application startup file | `app.js` |
+
+Under **Environment variables**, add:
+
+| Name | Value |
+|---|---|
+| `DATABASE_URL` | the connection string from Step 1 |
+| `AUTH_SECRET` | a long random string (32+ characters), e.g. from https://generate-secret.vercel.app/32 |
+| `AUTH_TRUST_HOST` | `true` |
+| `NEXT_PUBLIC_SITE_URL` | `https://your-domain` |
+| `NODE_ENV` | `production` |
+
+Click **Create**, then **Restart**. **Don't click "Run NPM Install".**
+
+## Step 5: Open the site and make yourself admin
+1. Visit your domain. You should see the HalfPrice BD home page.
+2. Click **Sign up** and register with your own email or phone.
+3. In **phpPgAdmin → SQL**, run (with your email or phone):
+   ```sql
+   UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@example.com';
+   -- or: WHERE phone = '01XXXXXXXXX';
+   ```
+4. Wait 1 minute (or log out and back in). The **Admin** link appears in your account menu.
+
+## Updating later
+When a new phase is ready, upload the new zip over the old files, run any new `database/*.sql` files it includes, then click **Restart** in Setup Node.js App.
+
+## Troubleshooting
+- **"node_modules folder must not exist" / cPanel won't create the app:** some CloudLinux servers manage `node_modules` themselves. Tell Claude. A variant of the package for that setup is easy to make.
+- **"Incomplete response" / 503:** open the app's log in Setup Node.js App (or `stderr.log` in the app folder) and send the last lines to Claude.
+- **Database errors:** check `DATABASE_URL`. The user must be added to the database, and special characters in the password must be encoded (Step 1).
+- **Unstyled pages:** the hidden `.next` folder wasn't extracted. Re-extract with hidden files shown.

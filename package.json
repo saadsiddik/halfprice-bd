@@ -13,7 +13,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "vercel-build": "prisma generate && prisma migrate deploy && prisma db seed && next build"
+    "vercel-build": "prisma generate && prisma migrate deploy && prisma db seed && next build",
+    "package:cpanel": "bash scripts/package-cpanel.sh"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",

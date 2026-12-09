@@ -276,3 +276,12 @@ export async function updateLanguageAction(_: ActionResult, fd: FormData): Promi
   await prisma.user.update({ where: { id: user.id }, data: { locale } });
   return { ok: true, ts: Date.now() };
 }
+
+/** Header language switch: remember it for signed-in people, so SMS, emails and notifications follow. */
+export async function rememberLocaleAction(locale: string) {
+  if (locale !== "en" && locale !== "bn") return;
+  const user = await getCurrentUser();
+  if (!user) return;
+  await prisma.user.updateMany({ where: { id: user.id, locale: { not: locale } }, data: { locale } });
+}
+

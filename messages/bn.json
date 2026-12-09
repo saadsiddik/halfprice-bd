@@ -466,7 +466,10 @@
     "similar": "একই রকম যাচাইকৃত ডিল",
     "yourDeal": "এটি আপনার ডিল।",
     "manageDeal": "আমার লিস্টিং-এ পরিচালনা করুন",
-    "chatSeller": "বিক্রেতার সাথে চ্যাট"
+    "chatSeller": "বিক্রেতার সাথে চ্যাট",
+    "unavailable_SOLD_OUT": "স্টক শেষ। এই ডিলে আর কোনো পণ্য নেই।",
+    "unavailable_EXPIRED": "এই ডিলের মেয়াদ শেষ হয়েছে।",
+    "unavailable_PAUSED": "বিক্রেতা আপাতত এই ডিলটি বন্ধ রেখেছেন।"
   },
   "moderation": {
     "pending": "রিভিউ বাকি",

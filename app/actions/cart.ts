@@ -7,7 +7,8 @@ import { MAX_QTY } from "@/lib/orders";
 
 export type CartResult = { ok: true; count: number } | { ok: false; error: "login" | "unavailable" | "own_listing" | "out_of_stock" | "suspended" };
 
-export async function cartCount(userId: string) {
+// Not exported: everything exported from a "use server" file is callable by anyone.
+async function cartCount(userId: string) {
   const r = await prisma.cartItem.aggregate({ where: { userId }, _sum: { qty: true } });
   return r._sum.qty ?? 0;
 }

@@ -23,13 +23,15 @@ import { ViewPing } from "@/components/deals/view-ping";
 import { DealCard } from "@/components/deals/deal-card";
 
 /**
- * Public listing page. Only LIVE listings exist for the public (spec rule 4).
+ * Public listing page. Live deals can be bought; deals that were approved but are now sold out,
+ * expired or paused stay viewable (so order links keep working) with a notice and no Buy button.
+ * Never-approved or back-in-review deals have no approvedTier and stay 404 (spec rule 4).
  * Gallery (swipe, thumbnails, zoom) · price drop · Buy Now · wishlist · similar deals · JSON-LD.
  */
 async function getListing(slug: string) {
   await sweepListings();
   return prisma.listing.findFirst({
-    where: { slug, status: "LIVE", seller: { status: "ACTIVE" } },
+    where: { slug, status: { in: ["LIVE", "SOLD_OUT", "EXPIRED", "PAUSED"] }, approvedTierId: { not: null }, seller: { status: "ACTIVE" } },
     include: {
       images: { orderBy: { order: "asc" } },
       approvedTier: true,
@@ -86,7 +88,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
       "@type": "Offer",
       price: l.offerPrice,
       priceCurrency: "BDT",
-      availability: l.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+      availability: l.status === "LIVE" && l.stock > 0 ? "https://schema.org/InStock" : l.status === "SOLD_OUT" ? "https://schema.org/SoldOut" : "https://schema.org/Discontinued",
       url: `${siteConfig.url}${here}`,
       ...(l.dealEndsAt ? { priceValidUntil: l.dealEndsAt.toISOString().slice(0, 10) } : {}),
       seller: { "@type": "Person", name: l.seller.name ?? "Seller" },
@@ -115,7 +117,9 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
           <div className="rounded-3xl border border-border bg-surface p-5" style={{ ["--t" as string]: tier.color }}>
             <PriceDrop offer={l.offerPrice} original={original} locale={locale} size="lg" />
             <p className="mt-2 text-sm font-semibold text-leaf">{t("youSave", { amount: formatPrice(original - l.offerPrice, locale) })}</p>
-            <div className="mt-4"><BuyNow listingId={l.id} loggedIn={!!user} own={user?.id === l.sellerId} stock={l.stock} cover={l.images[0]?.url ?? null} loginHref={`${bn ? "/bn" : ""}/login?callbackUrl=${encodeURIComponent(here)}`} /></div>
+            {l.status !== "LIVE" ? (
+              <p className="mt-4 rounded-2xl bg-foreground/5 p-4 text-sm font-semibold" data-testid="deal-unavailable">{t(`unavailable_${l.status}`)}</p>
+            ) : <div className="mt-4"><BuyNow listingId={l.id} loggedIn={!!user} own={user?.id === l.sellerId} stock={l.stock} cover={l.images[0]?.url ?? null} loginHref={`${bn ? "/bn" : ""}/login?callbackUrl=${encodeURIComponent(here)}`} /></div>}
           </div>
 
           <div className="card space-y-3 p-5 text-sm">

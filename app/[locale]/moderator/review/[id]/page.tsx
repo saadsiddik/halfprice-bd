@@ -85,14 +85,14 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
         {/* ---------------------------------------------------------- left: the item */}
         <div className="space-y-5">
           <div className="card overflow-hidden p-0">
-            <a href={`/api/files/${listing.images[0]?.url}`} target="_blank" rel="noreferrer" className="relative block aspect-[4/3] bg-background">
+            <a href={`/api/files/${listing.images[0]?.url}`} target="_blank" rel="noreferrer" aria-label={`${tl("photos")} 1`} className="relative block aspect-[4/3] bg-background">
               {listing.images[0] && <Image src={`/api/files/${listing.images[0].url}`} alt="" fill sizes="(min-width: 1024px) 60vw, 100vw" className="object-contain" unoptimized />}
               <span className="absolute left-3 top-3 rounded-full bg-foreground px-2 py-0.5 text-[10px] font-bold text-white">{tl("cover")}</span>
             </a>
             {listing.images.length > 1 && (
               <div className="grid grid-cols-5 gap-2 border-t border-border p-3 sm:grid-cols-9">
-                {listing.images.slice(1).map((img) => (
-                  <a key={img.id} href={`/api/files/${img.url}`} target="_blank" rel="noreferrer" className="relative aspect-square overflow-hidden rounded-xl border border-border">
+                {listing.images.slice(1).map((img, i) => (
+                  <a key={img.id} href={`/api/files/${img.url}`} target="_blank" rel="noreferrer" aria-label={`${tl("photos")} ${i + 2}`} className="relative aspect-square overflow-hidden rounded-xl border border-border">
                     <Image src={`/api/files/${img.url}`} alt="" fill sizes="96px" className="object-cover" unoptimized />
                   </a>
                 ))}

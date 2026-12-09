@@ -466,7 +466,10 @@
     "similar": "Similar verified deals",
     "yourDeal": "This is your deal.",
     "manageDeal": "Manage in My listings",
-    "chatSeller": "Chat with seller"
+    "chatSeller": "Chat with seller",
+    "unavailable_SOLD_OUT": "Sold out. This deal has no stock left.",
+    "unavailable_EXPIRED": "This deal has ended.",
+    "unavailable_PAUSED": "The seller has paused this deal for now."
   },
   "moderation": {
     "pending": "Pending",

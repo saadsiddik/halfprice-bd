@@ -125,5 +125,7 @@ prisma/seed.ts            seed
 - **Security**: CSP and the usual headers (`next.config.ts`), DB-backed rate limits, maintenance mode in `proxy.ts` (staff can still sign in), CSV formula-injection guard, account deletion wipes personal data and files.
 - **Images**: `/api/files/...?w=` serves resized copies, cached in `UPLOAD_DIR/.thumbs/`. Safe to delete; they're rebuilt on demand.
 - **Fonts** are self-hosted (`public/fonts`, `public/og-fonts`, `app/fonts/taka-*.woff2` for the ৳ sign) so pages don't wait on Google Fonts.
+- **Deal pages after a sale**: sold-out, expired and paused deals stay viewable (with a notice and no Buy button, not indexed by search engines), so links in old orders keep working. Deals that were never approved, or are back in review, stay hidden.
+- **Language**: the language someone signs up in, and any switch they make in the header, is saved to their account. SMS, emails and notifications are sent in that language.
 - **Lighthouse mobile performance** (median of 5): home EN 94, listing EN 92–95, home BN 87, listing BN 85. SEO and best practices 100.
 

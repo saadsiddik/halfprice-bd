@@ -6,6 +6,7 @@ import { useTransition } from "react";
 import { Languages } from "lucide-react";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { rememberLocaleAction } from "@/app/actions/profile";
 
 export function LocaleSwitcher({ className }: { className?: string }) {
   const t = useTranslations("nav");
@@ -21,6 +22,7 @@ export function LocaleSwitcher({ className }: { className?: string }) {
       type="button"
       onClick={() => {
         const qs = searchParams.toString();
+        rememberLocaleAction(next).catch(() => {});
         start(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { locale: next }));
       }}
       className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold hover:bg-foreground/5", pending && "opacity-60", className)}

@@ -21,6 +21,7 @@ export default async function AdminPayments() {
   const locale = await getLocale();
   const t = await getTranslations("adminPay");
   const tx = await getTranslations("adminX");
+  const tc = await getTranslations("checkout");
   const tp = await getTranslations("panel");
   const [manual, refunds, payouts, recent] = await Promise.all([
     prisma.checkout.findMany({ where: { status: "submitted" }, orderBy: { updatedAt: "asc" }, include: { buyer: { select: { name: true } }, orders: { select: { code: true, seller: { select: { name: true } } } } } }),
@@ -80,7 +81,7 @@ export default async function AdminPayments() {
         <H n={recent.length}>{t("recentTitle")}</H>
         <div className="card overflow-x-auto p-2">
           <table className="w-full text-sm"><tbody>
-            {recent.map((c) => <tr key={c.id} className="border-b border-border last:border-0"><td className="p-2 font-mono">{c.code}</td><td className="p-2">{c.buyer.name}</td><td className="p-2">{c.provider}</td><td className="p-2 font-mono text-xs">{c.trxId ?? c.valId}</td><td className="p-2 text-right font-semibold">{formatPrice(c.amount, locale)}</td></tr>)}
+            {recent.map((c) => <tr key={c.id} className="border-b border-border last:border-0"><td className="p-2 font-mono">{c.code}</td><td className="p-2">{c.buyer.name}</td><td className="p-2">{c.provider === "manual" ? tc("manual") : <>{tc("online")} <span className="text-xs text-muted">({c.provider})</span></>}</td><td className="p-2 font-mono text-xs">{c.trxId ?? c.valId}</td><td className="p-2 text-right font-semibold">{formatPrice(c.amount, locale)}</td></tr>)}
           </tbody></table>
         </div>
       </section>

@@ -152,7 +152,7 @@ function Panel({ locale, tiers, categories, attributes, fixedTier, fixedCategory
         )
       ) : (
         <Group title={t("category")}>
-          <select className="filter-select" value={cat} onChange={(e) => go({ category: e.target.value || undefined }, true)} data-testid="f-category">
+          <select className="filter-select" value={cat} onChange={(e) => go({ category: e.target.value || undefined }, true)} aria-label={t("category")} data-testid="f-category">
             <option value="">{t("allCategories")}</option>
             {categories.map((c) => (
               <optgroup key={c.slug} label={label(c)}>
@@ -184,12 +184,12 @@ function Panel({ locale, tiers, categories, attributes, fixedTier, fixedCategory
 
       <Group title={t("location")}>
         <div className="space-y-2">
-          <select className="filter-select" value={division} onChange={(e) => go({ division: e.target.value || undefined, district: undefined })} data-testid="f-division">
+          <select className="filter-select" value={division} onChange={(e) => go({ division: e.target.value || undefined, district: undefined })} aria-label={t("location")} data-testid="f-division">
             <option value="">{t("allDivisions")}</option>
             {DIVISIONS.map((d) => <option key={d.en} value={d.en}>{bn ? d.bn : d.en}</option>)}
           </select>
           {districts.length > 0 && (
-            <select className="filter-select" value={sp.get("district") ?? ""} onChange={(e) => go({ district: e.target.value || undefined })} data-testid="f-district">
+            <select className="filter-select" value={sp.get("district") ?? ""} onChange={(e) => go({ district: e.target.value || undefined })} aria-label={t("allDistricts")} data-testid="f-district">
               <option value="">{t("allDistricts")}</option>
               {districts.map((d) => <option key={d.en} value={d.en}>{bn ? d.bn : d.en}</option>)}
             </select>
@@ -215,7 +215,7 @@ function Panel({ locale, tiers, categories, attributes, fixedTier, fixedCategory
             <PriceRange key={`${sp.get(`n_${a.id}_min`)}-${sp.get(`n_${a.id}_max`)}`} plain min={sp.get(`n_${a.id}_min`) ?? ""} max={sp.get(`n_${a.id}_max`) ?? ""}
               onApply={(min, max) => go({ [`n_${a.id}_min`]: min, [`n_${a.id}_max`]: max })} />
           ) : (
-            <TextFilter key={sp.get(`a_${a.id}`) ?? ""} value={sp.get(`a_${a.id}`) ?? ""} onApply={(v) => go({ [`a_${a.id}`]: v })} />
+            <TextFilter key={sp.get(`a_${a.id}`) ?? ""} value={sp.get(`a_${a.id}`) ?? ""} onApply={(v) => go({ [`a_${a.id}`]: v })} label={label(a)} />
           )}
         </Group>
       ))}
@@ -240,21 +240,21 @@ function PriceRange({ min, max, onApply, plain }: { min: string; max: string; on
   const apply = () => (clean(lo) !== (min || undefined) || clean(hi) !== (max || undefined)) && onApply(clean(lo), clean(hi));
   return (
     <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); apply(); }}>
-      <input className="filter-select min-w-0" inputMode="numeric" placeholder={plain ? t("min") : `৳ ${t("min")}`} value={lo} onChange={(e) => setLo(e.target.value)} onBlur={apply} data-testid={plain ? undefined : "f-min"} />
+      <input className="filter-select min-w-0" inputMode="numeric" placeholder={plain ? t("min") : `৳ ${t("min")}`} aria-label={t("min")} value={lo} onChange={(e) => setLo(e.target.value)} onBlur={apply} data-testid={plain ? undefined : "f-min"} />
       <span className="text-muted">–</span>
-      <input className="filter-select min-w-0" inputMode="numeric" placeholder={plain ? t("max") : `৳ ${t("max")}`} value={hi} onChange={(e) => setHi(e.target.value)} onBlur={apply} data-testid={plain ? undefined : "f-max"} />
+      <input className="filter-select min-w-0" inputMode="numeric" placeholder={plain ? t("max") : `৳ ${t("max")}`} aria-label={t("max")} value={hi} onChange={(e) => setHi(e.target.value)} onBlur={apply} data-testid={plain ? undefined : "f-max"} />
       <button type="submit" className="sr-only">{t("apply")}</button>
     </form>
   );
 }
 
-function TextFilter({ value, onApply }: { value: string; onApply: (v?: string) => void }) {
+function TextFilter({ value, onApply, label }: { value: string; onApply: (v?: string) => void; label?: string }) {
   const t = useTranslations("browse");
   const [v, setV] = useState(value);
   const apply = () => v.trim() !== value && onApply(v.trim() || undefined);
   return (
     <form onSubmit={(e) => { e.preventDefault(); apply(); }}>
-      <input className="filter-select" placeholder={t("any")} value={v} onChange={(e) => setV(e.target.value)} onBlur={apply} maxLength={80} />
+      <input className="filter-select" placeholder={t("any")} aria-label={label} value={v} onChange={(e) => setV(e.target.value)} onBlur={apply} maxLength={80} />
     </form>
   );
 }

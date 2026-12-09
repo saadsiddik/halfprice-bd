@@ -152,11 +152,11 @@ export default async function AdminCatalog({ searchParams }: { searchParams: Pro
               {rules.map((r) => (
                 <tr key={r.key}>
                   <td className="p-2 font-mono text-xs">{r.key}</td>
-                  <td className="p-2"><Input name={`label_${r.key}`} defaultValue={r.label} maxLength={80} /></td>
-                  <td className="p-2"><Input name={`labelBn_${r.key}`} defaultValue={r.labelBn ?? ""} maxLength={80} /></td>
-                  <td className="p-2"><Input name={`points_${r.key}`} type="number" min={0} max={100} defaultValue={r.points} className="w-24" data-testid={`points-${r.key}`} /></td>
+                  <td className="p-2"><Input name={`label_${r.key}`} aria-label={`${r.key}: ${t("labelEn")}`} defaultValue={r.label} maxLength={80} /></td>
+                  <td className="p-2"><Input name={`labelBn_${r.key}`} aria-label={`${r.key}: ${t("labelBn")}`} defaultValue={r.labelBn ?? ""} maxLength={80} /></td>
+                  <td className="p-2"><Input name={`points_${r.key}`} aria-label={`${r.key}: ${t("points")}`} type="number" min={0} max={100} defaultValue={r.points} className="w-24" data-testid={`points-${r.key}`} /></td>
                   <td className="p-2 tabular-nums text-muted">{r.active ? `${n(Math.round((r.points / total) * 100))}%` : "—"}</td>
-                  <td className="p-2"><input type="checkbox" name={`active_${r.key}`} defaultChecked={r.active} aria-label={t("on")} className="size-4 accent-[var(--brand)]" /></td>
+                  <td className="p-2"><input type="checkbox" name={`active_${r.key}`} defaultChecked={r.active} aria-label={`${r.key}: ${t("on")}`} className="size-4 accent-[var(--brand)]" /></td>
                 </tr>
               ))}
             </tbody>

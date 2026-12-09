@@ -47,7 +47,7 @@ export default async function Earnings() {
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted"><tr><th className="py-2">{t("date")}</th><th>{t("amount")}</th><th>{t("method")}</th><th>{t("status")}</th></tr></thead>
             <tbody>{payouts.map((p) => (
-              <tr key={p.id} className="border-t border-border"><td className="py-2">{p.createdAt.toLocaleDateString(locale === "bn" ? "bn-BD" : "en-GB")}</td><td>{formatPrice(p.amount, locale)}</td><td className="capitalize">{p.method}</td><td>{t(`ps_${p.status}`)}</td></tr>
+              <tr key={p.id} className="border-t border-border"><td className="py-2">{p.createdAt.toLocaleDateString(locale === "bn" ? "bn-BD" : "en-GB")}</td><td>{formatPrice(p.amount, locale)}</td><td className="capitalize">{p.method === "bank" ? t("bank") : p.method}</td><td>{t(`ps_${p.status}`)}</td></tr>
             ))}</tbody>
           </table>
         )}

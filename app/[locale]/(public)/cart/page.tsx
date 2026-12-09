@@ -52,7 +52,7 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
                 <ul className="divide-y divide-border">
                   {g.map((i) => (
                     <li key={i.listingId} className="flex gap-4 p-4" data-testid="cart-item">
-                      <Link href={`/listing/${i.listing.slug}`} className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-background">
+                      <Link href={`/listing/${i.listing.slug}`} tabIndex={-1} aria-hidden="true" className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-background">
                         {i.listing.images[0] && <Image src={`/api/files/${i.listing.images[0].url}`} alt="" fill sizes="80px" className="object-cover" unoptimized />}
                       </Link>
                       <div className="min-w-0 flex-1 space-y-1.5">

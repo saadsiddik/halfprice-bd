@@ -2,6 +2,7 @@
 
 import bcrypt from "bcryptjs";
 import { AuthError } from "next-auth";
+import { getLocale } from "next-intl/server";
 import { signIn, signOut } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { loginSchema, parseIdentifier, registerSchema } from "@/lib/validators";
@@ -69,6 +70,8 @@ export async function registerAction(_: AuthFormState, formData: FormData): Prom
       name: parsed.data.name,
       ...where,
       passwordHash: await bcrypt.hash(parsed.data.password, 12),
+      // texts, emails and notifications go out in the language they signed up in
+      locale: (await getLocale()) === "bn" ? "bn" : "en",
     },
   });
   await recalculateProfileScore(user.id);
